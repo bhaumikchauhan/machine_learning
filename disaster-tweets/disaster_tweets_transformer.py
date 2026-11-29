@@ -319,12 +319,93 @@ def main(model_name, oof_name, preprocess=None):
     log("Done")
 
 
+#  Step 6, the submission (written by Claude at the user's request, 2026-11-29).
+#  The baseline recipe (bert-base-uncased, 3 epochs, no preprocessing), seeds 42, 43, 44, two ways:
+#  (a) one model per seed on all 7,613 tweets; (b) the 5 fold models per seed, as in CV.
+#  Test probabilities are averaged over all the models of a way, then p >= 0.5.
+
+def make_test_dataset(df, tokenizer):
+    """As make_dataset, without a label (test has none)."""
+    ds = datasets.Dataset.from_pandas(df[['text']], preserve_index=False)
+    return ds.map(tokenize_function, batched=True, fn_kwargs={"tokenizer": tokenizer}).remove_columns(['text'])
+
+def predict_test_p(trainer, ds):
+    return probability(trainer.predict(ds).predictions)
+
+def saved_oof(seed):
+    """BERT's saved out-of-fold probabilities for one seed (step 3 and the seed checks): id -> p."""
+    if seed == 42:
+        df = pd.read_csv(data_analysis.HERE / "oof_bert_all_fold.csv")
+    else:
+        df = pd.concat([pd.read_csv(data_analysis.HERE / f"oof_bert_seeds_{name}.csv")
+                        for name in ["fold0", "fold1_2", "fold3_4"]])
+        df = df[df.seed == seed]
+    assert len(df) == 7613 and df.id.is_unique
+    return df.set_index("id").p
+
+def final_runs(model_name, seeds, way):
+    """way "all_data": one model per seed on all of train. way "folds": per fold and seed, a model on the
+    other folds, which also predicts its validation fold, compared with the saved out-of-fold p (same recipe and seed,
+    so it should repeat them). Saves test_bert_<way>.csv (id, fold, seed, p); fold is -1 for all_data."""
+    train = dt.get_train_data_from_csv().merge(pd.read_csv(dt.FOLDS_CSV), on="id", how="inner")
+    train = train.rename(columns={'target': 'label'})
+    assert len(train) == 7613
+    test = pd.read_csv(data_analysis.DATA / "test.csv")
+    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
+    test_ds = make_test_dataset(test, tokenizer)
+
+    parts = [(-1, train, None)] if way == "all_data" else \
+            [(k, train[train.fold != k], train[train.fold == k]) for k in sorted(train.fold.unique())]
+    log(f"Final runs, {way}: {len(parts)} model(s) per seed, seeds {seeds}, {NUM_EPOCHS} epochs, {model_name}")
+    rows = []
+    for k, train_df, val_df in parts:
+        train_ds = make_dataset(train_df, tokenizer)
+        for seed in seeds:
+            t = time.perf_counter()
+            trainer = fine_tune(model_name, seed, tokenizer, data_collator, train_ds, NUM_EPOCHS)
+            if val_df is not None:
+                p_val, f1 = predict_p(trainer, make_dataset(val_df, tokenizer), val_df['label'])
+                gap = np.abs(p_val - saved_oof(seed).loc[val_df.id].to_numpy()).max()
+                log(f"Fold {k}, seed {seed}: validation F1 {f1:.4f}; largest gap to the saved out-of-fold p {gap:.2g}")
+            p = predict_test_p(trainer, test_ds)
+            del trainer
+            free_gpu()
+            rows.append(pd.DataFrame({"id": test.id.to_numpy(), "fold": k, "seed": seed, "p": p}))
+            log(f"{way}, fold {k}, seed {seed}: test predicted, {(p >= 0.5).mean():.1%} disaster "
+                f"({time.perf_counter() - t:.0f} s)")
+    out = pd.concat(rows, ignore_index=True)
+    assert len(out) == len(test) * len(parts) * len(seeds)
+    out.to_csv(data_analysis.HERE / f"test_bert_{way}.csv", index=False)
+    return out
+
+def write_submission(test_p, path):
+    """The mean test probability over all models per tweet, p >= 0.5; checked as create_submission."""
+    sample = pd.read_csv(data_analysis.DATA / "sample_submission.csv")
+    p = test_p.groupby("id").p.mean()
+    submission = pd.DataFrame({"id": sample["id"], "target": (p.loc[sample["id"]].to_numpy() >= 0.5).astype(int)})
+    assert list(submission.columns) == list(sample.columns)
+    assert len(submission) == len(sample) == 3263
+    assert submission["id"].equals(sample["id"])
+    assert submission["target"].isin([0, 1]).all()
+    submission.to_csv(path, index=False)
+    log(f"{path.name}: {len(submission)} rows, {submission.target.mean():.1%} predicted disaster")
+    return submission
+
+
 if __name__ == "__main__":
     log_path = setup_logging()
     log(f"Logging to {log_path}")
     try:
         #main("cardiffnlp/twitter-roberta-base", "oof_twitter_roberta", preprocess_roberta)
-        main("bert-base-uncased", "oof_bert_keyword", preprocess_keyword)
+        #main("bert-base-uncased", "oof_bert_keyword", preprocess_keyword)
+        subs = {}
+        for way in ["all_data", "folds"]:
+            test_p = final_runs("bert-base-uncased", SEEDS, way)
+            subs[way] = write_submission(test_p, data_analysis.HERE / f"submission_bert_{way}.csv")
+        agree = (subs["all_data"].target == subs["folds"].target).mean()
+        log(f"(a) and (b) agree on {agree:.1%} of the test tweets")
+        log("Done")
     except Exception:
         logger.exception(f"{elapsed()} Run failed")   # the traceback goes into the file too
         raise

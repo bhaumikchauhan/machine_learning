@@ -378,3 +378,19 @@ Blend = 0.5 × TF-IDF's out-of-fold probability + 0.5 × BERT's, weight fixed in
 - **The blend changes few predictions:** 94 to 137 of 7613 per seed (about 1.5%), mostly disaster → not (72 to 98 of them). BERT is overconfident, so it decides every tweet it's sure about; TF-IDF only tips the ones BERT is unsure of.
 - **It fixes more than it breaks** (67/42, 78/59, 55/39 per seed), but the fixes are mostly false alarms removed (45 to 61) and the breaks mostly disasters lost (27 to 37), so F1 barely moves: precision up about 0.009 (0.804 → 0.815 for seed 42), recall down about 0.006 (0.786 → 0.780).
 - **Fold 0 gains the most** (+0.006), the fold with the most tweets both models get wrong (step 4).
+
+## The submission (step 6, 2026-11-29)
+
+The baseline recipe (bert-base-uncased, 3 epochs, no preprocessing), seeds 42, 43, 44, two ways; test probabilities averaged over a way's models, then p ≥ 0.5 (`final_runs`, `write_submission`, written by Claude at the user's request; 15 minutes).
+
+| | Models | Predicted disaster | Kaggle (public) | Over CV 0.7981 |
+|---|---|---|---|---|
+| (a) one model per seed on all 7,613 tweets | 3 | 38.7% | **0.83634** | +0.038 |
+| (b) the 5 fold models per seed, as in CV | 15 | 40.4% | **0.84033** | +0.042 |
+| TF-IDF (step 7 of plan.md) | 1 | | 0.79374 | +0.046 over 0.7476 |
+
+- **BERT beats TF-IDF on Kaggle by +0.043 to +0.047,** about the CV gain (+0.050).
+- **The user's prediction (the same +0.046 gap as TF-IDF, about 0.844) was close:** both came out a little below it.
+- **(b) scored 0.004 above (a), but that's not a reliable win:** the two disagree on 4.1% of the test tweets (134), and 0.004 of F1 is a handful of them. Both ways are submitted to learn, not to choose; later changes stay judged on CV.
+- **The fold runs repeated CV exactly:** each of the 15 models reproduced its saved out-of-fold probabilities (largest gap 0), so (b)'s models are the ones CV measured.
+- (b) predicts disaster a little more often (40.4% against 38.7%). It's already so model by model: each fold model said disaster for 39.9% to 42.5% of test, each all-data model for 39.0% to 39.6%. Why isn't known; train is 43.0% disaster.
