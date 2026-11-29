@@ -360,3 +360,21 @@ Seeds 43 and 44 for BERT on folds 1 and 2, and for twitter-roberta (5a) and BERT
 - **The gains shrank** from the 1-seed runs (+0.0039 and +0.0042), mostly because seed 42 was an unlucky seed for BERT: its 3-seed mean is 0.7981, against 0.7951 with seed 42 alone.
 - **The seed sd over all 45 runs** (3 models × 5 folds × 3 seeds), pooled: **0.0056**. Fold 0's 0.0018 was the lowest of the 15.
 - **The bar from here on:** BERT's 3-seed mean per fold, 0.7837, 0.7977, 0.8164, 0.7976, 0.7949 (mean 0.7981); `BERT_FOLD_F1_3_SEEDS` in the script. Against TF-IDF that's still +0.0505, all five folds won.
+
+### 5e: blend with TF-IDF (2026-11-29): rejected
+
+Blend = 0.5 × TF-IDF's out-of-fold probability + 0.5 × BERT's, weight fixed in advance; no training (`blend_transformer.py`, 18 s). Per BERT seed, F1 per fold at 0.5; a fold's score is the mean over seeds 42, 43, 44.
+
+| Fold | BERT | Blend | Diff |
+|---|---|---|---|
+| 0 | 0.7837 | 0.7898 | +0.0061 |
+| 1 | 0.7977 | 0.7945 | −0.0032 |
+| 2 | 0.8164 | 0.8149 | −0.0015 |
+| 3 | 0.7976 | 0.8022 | +0.0046 |
+| 4 | 0.7949 | 0.7954 | +0.0005 |
+| **mean** | **0.7981** | **0.7994** | **+0.0013**, 3 of 5 |
+
+- **Rejected,** as the user predicted (near 0.7981, at most 4 of 5 folds).
+- **The blend changes few predictions:** 94 to 137 of 7613 per seed (about 1.5%), mostly disaster → not (72 to 98 of them). BERT is overconfident, so it decides every tweet it's sure about; TF-IDF only tips the ones BERT is unsure of.
+- **It fixes more than it breaks** (67/42, 78/59, 55/39 per seed), but the fixes are mostly false alarms removed (45 to 61) and the breaks mostly disasters lost (27 to 37), so F1 barely moves: precision up about 0.009 (0.804 → 0.815 for seed 42), recall down about 0.006 (0.786 → 0.780).
+- **Fold 0 gains the most** (+0.006), the fold with the most tweets both models get wrong (step 4).
