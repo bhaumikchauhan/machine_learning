@@ -9,5 +9,6 @@ Kaggle problems, one folder per problem. Each folder is its own [uv](https://doc
 | [Titanic](titanic/) | Logistic regression, 14 features including group fate on a shared ticket | 0.78708 (accuracy) |
 | [House Prices](house-prices/) | Ridge on the log sale price, engineered features added in groups by CV | 0.12412 (RMSE of the log price, lower is better) |
 | [Give Me Some Credit](give-me-some-credit/) | Gradient boosting (`HistGradientBoostingClassifier`) on the 10 raw columns | 0.86670 (AUC, private) |
+| [Credit card clustering](credit-card-clustering/) | k-means, k = 6, on all 17 columns (amounts logged, all scaled): six named customer segments; Ward and DBSCAN compared | — (unsupervised, no score) |
 | [Digit Recognizer](digit-recognizer/) | CNN: two conv blocks (32 and 64 filters, 3 × 3, max pooling), then 3,136 → 128 → 10; best of 30 epochs | 0.98960 (accuracy) |
 | [Disaster Tweets](disaster-tweets/) | `roberta-large` fine-tuned (lr 1e-5, warm-up 6%, 3 epochs), the 5 fold models × 3 seeds averaged; TF-IDF + logistic regression baseline 0.79374 | 0.84860 (F1) |
