@@ -75,7 +75,7 @@ https://credit-api.lemonocean-12436fd6.centralindia.azurecontainerapps.io
 
 - **Prompting** and calling an LLM API; cost and latency. Resources (added 2026-11-28), in order:
   1. Andrej Karpathy, "Intro to Large Language Models" (YouTube, 1 hour): what an LLM does when prompted (pretraining, then fine-tuning into an assistant).
-  2. Anthropic, "Prompt Engineering Interactive Tutorial" (GitHub `anthropics/prompt-eng-interactive-tutorial`, 9 notebook chapters with exercises): clear instructions, roles, XML tags to separate data, few-shot examples, step-by-step thinking, avoiding made-up answers.
+  2. Anthropic, "Prompt Engineering Interactive Tutorial" (GitHub `anthropics/prompt-eng-interactive-tutorial`, 9 notebook chapters with exercises): clear instructions, roles, XML tags to separate data, few-shot examples, step-by-step thinking, avoiding made-up answers. **Replaced on 2026-11-30** by our own course in `prompting/` ([plan](prompting/plan_prompting.md)): the tutorial's 2024 code no longer runs on current models (no `temperature`, no prefill), and the course measures every idea on Disaster Tweets.
   3. Anthropic `courses` repo (GitHub `anthropics/courses`): "API fundamentals" and "Real world prompting"; its "Prompt evaluations" course leads into RAG evaluation.
   4. DeepLearning.AI, "ChatGPT Prompt Engineering for Developers" (Andrew Ng, Isa Fulford; free, about 1.5 hours): the same ideas from a second angle, on OpenAI's API.
   5. Lilian Weng, "Prompt Engineering" (lilianweng.github.io): the research behind few-shot, chain-of-thought and self-consistency.

@@ -62,3 +62,5 @@ disaster-tweets/analysis/
 # Disaster Tweets: Trainer output folder (checkpoints, if any)
 disaster-tweets/bert_runs/
 disaster-tweets/trainer_output/
+# Prompting course: outputs that contain tweet text
+prompting/outputs/
