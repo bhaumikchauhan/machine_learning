@@ -4,6 +4,17 @@ Concepts that came up while working on the problems in this repo, each in a few 
 
 Where: **T** = [Titanic](titanic/feature_notes.md), **HP** = [House Prices](house-prices/feature_notes.md), **GMSC** = Give Me Some Credit (`give-me-some-credit/`), **CC** = [credit card clustering](credit-card-clustering/feature_notes.md), **DR** = [Digit Recognizer](digit-recognizer/feature_notes.md), **API** = [credit risk API](credit-api/README.md), **GPT** = [GPT from scratch](gpt-from-scratch/learning_notes.md) (Karpathy's "Let's build GPT", built by hand on Tiny Shakespeare), **HF** = [Hugging Face demo](hugging-face-demo/main.py) (the Hugging Face course, chapter 3: `bert-base-uncased` fine-tuned on MRPC, 3,668 sentence pairs, "do the two sentences mean the same?"), **DT** = [Disaster Tweets](disaster-tweets/feature_notes.md) (7,613 tweets, disaster or not, scored by F1), **RL** = reinforcement learning course videos (Mars rover: states 1–6, rewards 100, 0, 0, 0, 0, 40, states 1 and 6 terminal; no code in this repo).
 
+## Lessons from Disaster Tweets
+
+Final result: `roberta-large` fine-tuned with the RoBERTa paper's recipe (lr 1e-5, warm-up 6%, 3 epochs), the 5 fold models × 3 seeds averaged: grouped CV F1 0.8082, Kaggle 0.84860. BERT-base 0.7981 (Kaggle 0.84033), TF-IDF + logistic regression 0.7476 (Kaggle 0.79374).
+1. **Pretrained beats counted words, mostly through recall.** BERT-base gained +0.050 F1 over TF-IDF on every fold: it missed 699 disasters instead of 983, while its false alarms barely moved (562 → 626). Seven TF-IDF changes (word pairs, C, keyword, cleaning, characters, cut-off) gained at most +0.007.
+2. **Measure the seed noise properly before deciding how many seeds.** 3 runs on one fold gave an sd of 0.0018, so 1 seed looked enough; 45 runs later the pooled sd was 0.0056. On 1 seed, BERT's unlucky seed 42 made twitter-roberta and the keyword look +0.004 better; on 3 seeds they were +0.0014 and +0.0028.
+3. **Size helped; tweets in pretraining and extra inputs didn't.** twitter-roberta-base (+0.0014), the keyword in the text (+0.0028) and a blend with TF-IDF (+0.0013) were all rejected; roberta-large passed (+0.0101, all 5 folds), and Kaggle agreed (+0.0083).
+4. **A larger model comes with its own recipe: fix it from the paper, before the run.** roberta-large at lr 1e-5 with warm-up trained cleanly in all 15 runs; trying several recipes on the same folds would have been tuning on them.
+5. **Kaggle sat about +0.04 above grouped CV for all three models.** Grouped folds keep near-identical tweets together, test doesn't; the offset was the same for every model, so CV still ranked them correctly.
+6. **An overconfident model dominates a plain average.** BERT put 77% of tweets below 0.05 or above 0.95, so a 50/50 blend with TF-IDF changed only about 1.5% of predictions: more precision, less recall, no F1.
+7. **Some mistakes are the labels.** BERT's most confident false alarms were mostly metaphors and news-style tweets whose labels are disputed, and conflicting duplicates force errors on any model; no model change fixes those.
+
 ## Lessons from GPT from scratch
 
 Final result: a character-level GPT, 6 blocks of 6 attention heads, 384 wide, 256 characters of context, dropout 0.2: 10,788,929 parameters, validation loss 1.4994 after 5,000 steps (best 1.4856 at step 4,500; Karpathy 1.48), 13 min 42 s on an RTX 4070 SUPER. The bigram baseline was 2.54.
