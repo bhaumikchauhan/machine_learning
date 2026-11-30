@@ -10,7 +10,7 @@ from pathlib import Path
 
 import anthropic
 import pandas as pd
-from sklearn.metrics import f1_score
+from sklearn.metrics import f1_score, precision_score, recall_score
 
 MODEL = "claude-haiku-5-5"
 # Dollars per token for Claude Haiku 5.5, prompts of 100K tokens or fewer.
@@ -107,3 +107,35 @@ def load_tweets():
     train = pd.read_csv(TWEETS_DIR / "kaggle" / "input" / "nlp-getting-started" / "train.csv")
     folds = pd.read_csv(TWEETS_DIR / "folds.csv")
     return train.merge(folds, on="id", validate="one_to_one")
+
+
+def load_dev():
+    """The 300 dev tweets from lesson 1, in the order of dev_ids.csv."""
+    ids = pd.read_csv(HERE / "dev_ids.csv")
+    dev = ids.merge(load_tweets(), on="id", how="left", validate="one_to_one")
+    assert len(dev) == 300 and (dev["fold"] == 0).all()
+    return dev
+
+
+def roberta_large_pred(ids):
+    """roberta-large's out-of-fold prediction per tweet id: mean p over the 3 seeds, then p >= 0.5."""
+    oof = pd.read_csv(TWEETS_DIR / "oof_roberta_large.csv")
+    p = oof[oof["id"].isin(set(ids))].groupby("id")["p"].mean()
+    return (p >= 0.5).astype(int).rename("roberta_pred")
+
+
+def compare(runs):
+    """One row per run: {name: result of evaluate()} -> F1, precision, recall, unparsed, answer length, cost, time."""
+    rows = {}
+    for name, run in runs.items():
+        r = run["results"]
+        rows[name] = {
+            "f1": run["f1"],
+            "precision": precision_score(r["target"], r["pred"], zero_division=0),
+            "recall": recall_score(r["target"], r["pred"]),
+            "unparsed": run["unparsed"],
+            "words per answer": r["answer"].str.split().str.len().mean(),
+            "cost $": run["cost"],
+            "seconds": run["seconds"],
+        }
+    return pd.DataFrame(rows).T.round(4)
