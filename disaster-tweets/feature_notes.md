@@ -415,3 +415,18 @@ The baseline recipe (bert-base-uncased, 3 epochs, no preprocessing), seeds 42, 4
 - **No collapse:** average training loss 0.37 in every run, 38% to 42% predicted disaster (train: 43%).
 - **The gain is model and recipe together:** lr 1e-5 with warm-up for BERT-base alone wasn't tried (a separate check, if wanted).
 - **The current model from here on:** roberta-large with this recipe, 0.8082; per fold `ROBERTA_LARGE_FOLD_F1_3_SEEDS` in the script.
+
+### The submission again, roberta-large (2026-11-30)
+
+The kept 5c model (lr 1e-5, warm-up 6%), the 5 fold models × 3 seeds as BERT's (b); test probabilities averaged over the 15, p ≥ 0.5 (28 minutes). Each fold model reproduced its saved out-of-fold probabilities exactly.
+
+| | CV | Kaggle (public) | Over CV |
+|---|---|---|---|
+| roberta-large, 5 fold models × 3 seeds | 0.8082 | **0.84860** | +0.040 |
+| BERT, 5 fold models × 3 seeds | 0.7981 | 0.84033 | +0.042 |
+| TF-IDF | 0.7476 | 0.79374 | +0.046 |
+
+- **Kaggle confirms the CV gain:** +0.0083 over BERT on Kaggle, against +0.0101 on CV.
+- **The user predicted 0.843:** a little low (−0.006); the actual is about BERT's Kaggle score plus the CV gain.
+- **The two submissions differ on 243 test tweets (7.4%):** roberta-large says disaster on 101 of them, BERT on 142; roberta-large predicts disaster for 39.2% of test, BERT 40.4%.
+- **Kaggle sits about +0.04 above grouped CV for all three models,** so the gap is a property of the data (test vs grouped folds), not of a model.

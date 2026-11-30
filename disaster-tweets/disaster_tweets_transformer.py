@@ -407,9 +407,13 @@ def make_test_dataset(df, tokenizer):
 def predict_test_p(trainer, ds):
     return probability(trainer.predict(ds).predictions)
 
-def saved_oof(seed):
-    """BERT's saved out-of-fold probabilities for one seed (step 3 and the seed checks): id -> p."""
-    if seed == 42:
+def saved_oof(seed, oof_name=None):
+    """The saved out-of-fold probabilities for one seed: id -> p. oof_name None is BERT (step 3 and the
+    seed checks, in four files); otherwise one file with a seed column (as larger_model writes)."""
+    if oof_name is not None:
+        df = pd.read_csv(data_analysis.HERE / f"{oof_name}.csv")
+        df = df[df.seed == seed]
+    elif seed == 42:
         df = pd.read_csv(data_analysis.HERE / "oof_bert_all_fold.csv")
     else:
         df = pd.concat([pd.read_csv(data_analysis.HERE / f"oof_bert_seeds_{name}.csv")
@@ -418,10 +422,10 @@ def saved_oof(seed):
     assert len(df) == 7613 and df.id.is_unique
     return df.set_index("id").p
 
-def final_runs(model_name, seeds, way):
+def final_runs(model_name, seeds, way, name="bert", oof_name=None, learning_rate=LEARNING_RATE, warmup=0):
     """way "all_data": one model per seed on all of train. way "folds": per fold and seed, a model on the
     other folds, which also predicts its validation fold, compared with the saved out-of-fold p (same recipe and seed,
-    so it should repeat them). Saves test_bert_<way>.csv (id, fold, seed, p); fold is -1 for all_data."""
+    so it should repeat them). Saves test_<name>_<way>.csv (id, fold, seed, p); fold is -1 for all_data."""
     train = dt.get_train_data_from_csv().merge(pd.read_csv(dt.FOLDS_CSV), on="id", how="inner")
     train = train.rename(columns={'target': 'label'})
     assert len(train) == 7613
@@ -432,16 +436,18 @@ def final_runs(model_name, seeds, way):
 
     parts = [(-1, train, None)] if way == "all_data" else \
             [(k, train[train.fold != k], train[train.fold == k]) for k in sorted(train.fold.unique())]
-    log(f"Final runs, {way}: {len(parts)} model(s) per seed, seeds {seeds}, {NUM_EPOCHS} epochs, {model_name}")
+    log(f"Final runs, {way}: {len(parts)} model(s) per seed, seeds {seeds}, {NUM_EPOCHS} epochs, {model_name}, "
+        f"lr {learning_rate}, warm-up {warmup}")
     rows = []
     for k, train_df, val_df in parts:
         train_ds = make_dataset(train_df, tokenizer)
         for seed in seeds:
             t = time.perf_counter()
-            trainer = fine_tune(model_name, seed, tokenizer, data_collator, train_ds, NUM_EPOCHS)
+            trainer = fine_tune(model_name, seed, tokenizer, data_collator, train_ds, NUM_EPOCHS,
+                                learning_rate=learning_rate, warmup=warmup)
             if val_df is not None:
                 p_val, f1 = predict_p(trainer, make_dataset(val_df, tokenizer), val_df['label'])
-                gap = np.abs(p_val - saved_oof(seed).loc[val_df.id].to_numpy()).max()
+                gap = np.abs(p_val - saved_oof(seed, oof_name).loc[val_df.id].to_numpy()).max()
                 log(f"Fold {k}, seed {seed}: validation F1 {f1:.4f}; largest gap to the saved out-of-fold p {gap:.2g}")
             p = predict_test_p(trainer, test_ds)
             del trainer
@@ -451,7 +457,7 @@ def final_runs(model_name, seeds, way):
                 f"({time.perf_counter() - t:.0f} s)")
     out = pd.concat(rows, ignore_index=True)
     assert len(out) == len(test) * len(parts) * len(seeds)
-    out.to_csv(data_analysis.HERE / f"test_bert_{way}.csv", index=False)
+    out.to_csv(data_analysis.HERE / f"test_{name}_{way}.csv", index=False)
     return out
 
 def write_submission(test_p, path):
@@ -481,7 +487,12 @@ if __name__ == "__main__":
         #     subs[way] = write_submission(test_p, data_analysis.HERE / f"submission_bert_{way}.csv")
         # agree = (subs["all_data"].target == subs["folds"].target).mean()
         # log(f"(a) and (b) agree on {agree:.1%} of the test tweets")
-        larger_model("roberta-large", "oof_roberta_large", LARGE_LEARNING_RATE, LARGE_WARMUP)
+        # 5c (done 2026-11-30, kept)
+        # larger_model("roberta-large", "oof_roberta_large", LARGE_LEARNING_RATE, LARGE_WARMUP)
+        # step 6 again (2026-11-30): roberta-large, the 5 fold models x 3 seeds, as BERT's (b)
+        test_p = final_runs("roberta-large", SEEDS, "folds", name="roberta_large", oof_name="oof_roberta_large",
+                            learning_rate=LARGE_LEARNING_RATE, warmup=LARGE_WARMUP)
+        write_submission(test_p, data_analysis.HERE / "submission_roberta_large_folds.csv")
         log("Done")
     except Exception:
         logger.exception(f"{elapsed()} Run failed")   # the traceback goes into the file too
