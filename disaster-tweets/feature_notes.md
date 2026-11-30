@@ -394,3 +394,24 @@ The baseline recipe (bert-base-uncased, 3 epochs, no preprocessing), seeds 42, 4
 - **(b) scored 0.004 above (a), but that's not a reliable win:** the two disagree on 4.1% of the test tweets (134), and 0.004 of F1 is a handful of them. Both ways are submitted to learn, not to choose; later changes stay judged on CV.
 - **The fold runs repeated CV exactly:** each of the 15 models reproduced its saved out-of-fold probabilities (largest gap 0), so (b)'s models are the ones CV measured.
 - (b) predicts disaster a little more often (40.4% against 38.7%). It's already so model by model: each fold model said disaster for 39.9% to 42.5% of test, each all-data model for 39.0% to 39.6%. Why isn't known; train is 43.0% disaster.
+
+### 5c: a larger model, roberta-large (2026-11-30): kept
+
+`roberta-large` (355 million parameters, against BERT-base's 110 million) with the RoBERTa paper's recipe, fixed before the run (option B): lr 1e-5, warm-up over the first 6% of steps, 3 epochs, batch 16, bf16, no preprocessing; longest tweet 85 tokens. Seeds 42, 43, 44 on all 5 folds: 15 runs, 29 minutes, about 110 s each (`larger_model()`; `oof_roberta_large.csv`: id, fold, seed, p).
+
+| Fold | BERT (3 seeds) | roberta-large seeds 42 / 43 / 44 | roberta-large mean | Diff |
+|---|---|---|---|---|
+| 0 | 0.7837 | 0.8072 / 0.8022 / 0.8019 | 0.8038 | +0.0201 |
+| 1 | 0.7977 | 0.7994 / 0.7962 / 0.8093 | 0.8016 | +0.0039 |
+| 2 | 0.8164 | 0.8273 / 0.8279 / 0.8259 | 0.8270 | +0.0106 |
+| 3 | 0.7976 | 0.8110 / 0.8032 / 0.8113 | 0.8085 | +0.0109 |
+| 4 | 0.7949 | 0.8013 / 0.7953 / 0.8038 | 0.8001 | +0.0052 |
+| **mean** | **0.7981** | | **0.8082** | **+0.0101**, 5 of 5 |
+
+- **Kept: the first change in step 5 to pass** (mean gain ≥ 0.008 and all 5 folds won). The user predicted +0.006 and 4 of 5 folds, so rejected: wrong on both.
+- **Not luck:** with 3 seeds the luck in the mean gain is about ±0.002 (seed sd 0.0044 to 0.0056), and +0.0101 is about 5 times that. Each seed alone beats BERT's 3-seed mean (0.8092, 0.8050, 0.8104).
+- **Fold 1's win (+0.0039) is the narrow one,** within a fold's seed noise (about ±0.004 on 3 seeds); the rule asks for all five, and it held.
+- **The biggest gain is on fold 0** (+0.020), the hardest fold for TF-IDF and BERT.
+- **No collapse:** average training loss 0.37 in every run, 38% to 42% predicted disaster (train: 43%).
+- **The gain is model and recipe together:** lr 1e-5 with warm-up for BERT-base alone wasn't tried (a separate check, if wanted).
+- **The current model from here on:** roberta-large with this recipe, 0.8082; per fold `ROBERTA_LARGE_FOLD_F1_3_SEEDS` in the script.

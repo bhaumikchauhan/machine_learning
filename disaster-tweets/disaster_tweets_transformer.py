@@ -37,6 +37,8 @@ TFIDF_FOLD_F1 = np.array([0.7247, 0.7516, 0.7490, 0.7555, 0.7571])
 BERT_FOLD_F1 = np.array([0.7816, 0.7964, 0.8061, 0.7997, 0.7920])
 # The current model's per-fold F1 from step 5 on: the mean over seeds 42, 43, 44 (2026-11-28)
 BERT_FOLD_F1_3_SEEDS = np.array([0.7837, 0.7977, 0.8164, 0.7976, 0.7949])
+# The current model from 5c on (2026-11-30): roberta-large, lr 1e-5, warm-up 6%, mean over seeds 42, 43, 44
+ROBERTA_LARGE_FOLD_F1_3_SEEDS = np.array([0.8038, 0.8016, 0.8270, 0.8085, 0.8001])
 
 LOG_DIR = data_analysis.HERE / "logs"
 START = time.perf_counter()
@@ -110,13 +112,16 @@ def make_dataset(df, tokenizer):
 
     return tokenized_ds
 
-def fine_tune(model_name, seed, tokenizer, data_collator, train_ds, num_epochs, eval_ds=None):
-    """A fresh model, seeded before its head is drawn. With eval_ds, eval_ds is scored after every epoch."""
+def fine_tune(model_name, seed, tokenizer, data_collator, train_ds, num_epochs, eval_ds=None,
+              learning_rate=LEARNING_RATE, warmup=0):
+    """A fresh model, seeded before its head is drawn. With eval_ds, eval_ds is scored after every epoch.
+    warmup below 1 is a fraction of the training steps (transformers 5 reads warmup_steps that way)."""
     set_seed(seed)
     training_args = TrainingArguments(
             output_dir="bert_runs",
             num_train_epochs=num_epochs,
-            learning_rate=LEARNING_RATE,
+            learning_rate=learning_rate,
+            warmup_steps=warmup,
             per_device_train_batch_size=PER_DEVICE_TRAIN_BATCH_SIZE,
             bf16=True,
             report_to="none",
@@ -155,10 +160,17 @@ def predict_p(trainer, ds, labels):
     log(predictions.metrics)
     return p, f1
 
-def fold_probabilities(model_name, seed, tokenizer, data_collator, train_ds, num_epochs, val_ds, val_labels):
+def fold_probabilities(model_name, seed, tokenizer, data_collator, train_ds, num_epochs, val_ds, val_labels,
+                       learning_rate=LEARNING_RATE, warmup=0):
     """A fresh model on the whole training part for num_epochs; the validation fold predicted once."""
-    trainer = fine_tune(model_name, seed, tokenizer, data_collator, train_ds, num_epochs)
+    trainer = fine_tune(model_name, seed, tokenizer, data_collator, train_ds, num_epochs,
+                        learning_rate=learning_rate, warmup=warmup)
     p, f1 = predict_p(trainer, val_ds, val_labels)
+    # a collapsed run: the average training loss stays near ln 2 = 0.69, and every tweet gets one label
+    train_loss = trainer.state.log_history[-1]["train_loss"]
+    share_1 = (p >= 0.5).mean()
+    log(f"average training loss {train_loss:.3f}, predicted disaster {share_1:.1%}"
+        + ("  <-- COLLAPSED?" if train_loss > 0.6 or share_1 in (0.0, 1.0) else ""))
     del trainer
     free_gpu()
     return p, f1
@@ -319,6 +331,69 @@ def main(model_name, oof_name, preprocess=None):
     log("Done")
 
 
+#  Step 5c, a larger model (2026-11-30): roberta-large with the RoBERTa paper's recipe, fixed in advance (option B)
+LARGE_LEARNING_RATE = 1e-5
+LARGE_WARMUP = 0.06   # the first 6% of the training steps
+
+def larger_model(model_name, oof_name, learning_rate, warmup, seeds=SEEDS):
+    """Every fold and seed, as seed_check, with main()'s checks; judged by the keep rule against
+    BERT_FOLD_F1_3_SEEDS (a fold's score = the mean F1 over the seeds)."""
+    log(f"5c: {model_name}, lr {learning_rate}, warm-up {warmup}, {NUM_EPOCHS} epochs, seeds {seeds}, 5 folds")
+    train_all = dt.get_train_data_from_csv()
+    test_all = pd.read_csv(data_analysis.DATA / "test.csv")
+    folds = pd.read_csv(dt.FOLDS_CSV)
+    train_all_folds = train_all.merge(folds, on="id", how="inner").rename(columns={'target': 'label'})
+    assert len(train_all_folds) == len(train_all) == 7613
+    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    data_collator = DataCollatorWithPadding(tokenizer=tokenizer)
+
+    # token lengths with this tokenizer, train and test, no truncation
+    texts = pd.concat([train_all.text, test_all.text], ignore_index=True)
+    lengths = [len(ids) for ids in tokenizer(texts.tolist())["input_ids"]]
+    log(f"Token lengths, train + test: max {max(lengths)}, over 96: {sum(n > 96 for n in lengths)}")
+    assert max(lengths) <= 96
+
+    fold_ids = sorted(folds.fold.unique())
+    rows, oof = [], []
+    for k in fold_ids:
+        train_df = train_all_folds[train_all_folds['fold'] != k]
+        val_df = train_all_folds[train_all_folds['fold'] == k]
+        assert len(set(train_df.id) & set(val_df.id)) == 0
+        tokenized_train = make_dataset(train_df, tokenizer)
+        tokenized_val = make_dataset(val_df, tokenizer)
+        for seed in seeds:
+            log(f"Fold {k}, seed {seed}")
+            t = time.perf_counter()
+            p, f1 = fold_probabilities(model_name, seed, tokenizer, data_collator, tokenized_train, NUM_EPOCHS,
+                                       tokenized_val, val_df['label'], learning_rate=learning_rate, warmup=warmup)
+            oof.append(pd.DataFrame({"id": val_df['id'].to_numpy(), "fold": k, "seed": seed, "p": p}))
+            rows.append({"fold": k, "seed": seed, "f1": f1})
+            log(f"Fold {k}, seed {seed}: F1 {f1:.4f} ({time.perf_counter() - t:.0f} s)")
+
+    oof_df = pd.concat(oof, ignore_index=True)
+    assert len(oof_df) == 7613 * len(seeds)
+    assert not oof_df.duplicated(["id", "seed"]).any()
+    assert oof_df.groupby("seed").id.nunique().eq(7613).all()   # each seed: every tweet once
+    f1_table = pd.DataFrame(rows).pivot(index='fold', columns='seed', values='f1')
+    labelled = oof_df.merge(train_all_folds[['id', 'label']], on='id', how='inner', validate='many_to_one')
+    for (k, seed), g in labelled.groupby(['fold', 'seed']):
+        assert f1_score(g.label, g.p >= 0.5) == f1_table.loc[k, seed]
+    log("Checks passed: each seed gives every tweet one probability; F1 recomputed by id matches")
+    oof_df.to_csv(data_analysis.HERE / f"{oof_name}.csv", index=False)
+
+    f1s = f1_table.mean(axis=1)
+    log(f"F1 per fold and seed:\n{f1_table.round(4)}")
+    log(f"Mean over seeds per fold: {f1s.round(4).to_dict()}")
+    log(f"mean {f1s.mean():.4f}, sd {np.std(f1s.to_numpy()):.4f} (over folds); "
+        f"seed sd pooled {np.sqrt(f1_table.var(axis=1, ddof=1).mean()):.4f}")
+    log(f"Keep rule: {model_name} against BERT (3 seeds), fold by fold")
+    printed = io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        dt.keep_rule(BERT_FOLD_F1_3_SEEDS, f1s.to_numpy())
+    for line in printed.getvalue().splitlines():
+        log(line)
+
+
 #  Step 6, the submission (written by Claude at the user's request, 2026-11-29).
 #  The baseline recipe (bert-base-uncased, 3 epochs, no preprocessing), seeds 42, 43, 44, two ways:
 #  (a) one model per seed on all 7,613 tweets; (b) the 5 fold models per seed, as in CV.
@@ -399,12 +474,14 @@ if __name__ == "__main__":
     try:
         #main("cardiffnlp/twitter-roberta-base", "oof_twitter_roberta", preprocess_roberta)
         #main("bert-base-uncased", "oof_bert_keyword", preprocess_keyword)
-        subs = {}
-        for way in ["all_data", "folds"]:
-            test_p = final_runs("bert-base-uncased", SEEDS, way)
-            subs[way] = write_submission(test_p, data_analysis.HERE / f"submission_bert_{way}.csv")
-        agree = (subs["all_data"].target == subs["folds"].target).mean()
-        log(f"(a) and (b) agree on {agree:.1%} of the test tweets")
+        # step 6 (done 2026-11-29): both submissions
+        # subs = {}
+        # for way in ["all_data", "folds"]:
+        #     test_p = final_runs("bert-base-uncased", SEEDS, way)
+        #     subs[way] = write_submission(test_p, data_analysis.HERE / f"submission_bert_{way}.csv")
+        # agree = (subs["all_data"].target == subs["folds"].target).mean()
+        # log(f"(a) and (b) agree on {agree:.1%} of the test tweets")
+        larger_model("roberta-large", "oof_roberta_large", LARGE_LEARNING_RATE, LARGE_WARMUP)
         log("Done")
     except Exception:
         logger.exception(f"{elapsed()} Run failed")   # the traceback goes into the file too
