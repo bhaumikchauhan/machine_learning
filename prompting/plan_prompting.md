@@ -22,7 +22,7 @@ Most lessons use **Disaster Tweets**, so every prompting idea gets a number, and
 |---|---|---|
 | Dev | 300 sampled from fold 0 | Every prompt change is measured here |
 | Example pool | Folds 1–3 | Few-shot examples come only from here (lesson 5) |
-| Test | All of fold 4 (1,523 tweets) | Used once, in lesson 10. roberta-large scored 0.8001 F1 on it (3-seed mean) |
+| Test | All of fold 4 (1,522 tweets) | Used once, in lesson 10. roberta-large scored 0.8001 F1 on it (3-seed mean) |
 
 Few-shot examples must never come from dev or test, for the same reason training rows must never be in the validation fold.
 
@@ -30,8 +30,8 @@ Few-shot examples must never come from dev or test, for the same reason training
 
 | # | Lesson | Prompting idea | Built | Done |
 |---|---|---|---|---|
-| 0 | The API call | Content blocks, `stop_reason`, usage and cost, thinking and effort, system prompts, stateless conversations, what changed since 2024 | ✅ | ⬜ |
-| 1 | An evaluation set first | Dev and test split, a zero-shot baseline prompt, F1 and cost per run | ⬜ | ⬜ |
+| 0 | The API call | Content blocks, `stop_reason`, usage and cost, thinking and effort, system prompts, stateless conversations, what changed since 2024 | ✅ | ✅ |
+| 1 | An evaluation set first | Dev and test split, a zero-shot baseline prompt, F1 and cost per run | ✅ | ⬜ |
 | 2 | Clear and direct | Say exactly what counts as a disaster; read the errors before changing the prompt | ⬜ | ⬜ |
 | 3 | Data and instructions | XML tags around the data; a tweet that contains instructions (prompt injection) | ⬜ | ⬜ |
 | 4 | Output format | Structured outputs with an enum label (replaces prefill); what the schema costs in tokens | ⬜ | ⬜ |
@@ -47,3 +47,9 @@ Each lesson is built when the previous one is done, so it can use what the earli
 ## Who writes what
 
 Same as the earlier projects: you write the data split, the evaluation loop and the keep rule. Claude writes the helpers, the lesson text and the analysis.
+
+## Predictions and results
+
+| Lesson | Prediction (written before the run) | Result |
+|---|---|---|
+| 1, baseline prompt | F1 about 0.70, below roberta-large (0.80) | |

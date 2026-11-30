@@ -2,12 +2,15 @@
 
 Lesson 0 builds each piece of `ask()` by hand first; later lessons use `ask()`.
 """
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
 import anthropic
 import pandas as pd
+from sklearn.metrics import f1_score
 
 MODEL = "claude-haiku-5-5"
 # Dollars per token for Claude Haiku 5.5, prompts of 100K tokens or fewer.
@@ -20,8 +23,9 @@ HERE = Path(__file__).parent
 TWEETS_DIR = HERE.parent / "disaster-tweets"
 OUTPUTS = HERE / "outputs"  # gitignored: files here contain tweet text
 
-client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
+client = anthropic.Anthropic(max_retries=6)  # reads ANTHROPIC_API_KEY; retries rate limits with backoff
 spent = 0.0  # dollars spent through ask() since the kernel started
+_spent_lock = threading.Lock()  # ask_many() calls ask() from several threads
 
 
 @dataclass
@@ -77,9 +81,25 @@ def ask(prompt, system="", thinking=False, effort=None, max_tokens=1000, output_
     seconds = time.perf_counter() - start
 
     cost = cost_of(message.usage)
-    spent += cost
+    with _spent_lock:
+        spent += cost
     return Reply(text_of(message), message.stop_reason, message.usage.input_tokens,
                  message.usage.output_tokens, cost, seconds, message)
+
+
+def ask_many(prompts, workers=8, **ask_kwargs):
+    """ask() for each prompt, several at a time. Returns the replies in the same order as the prompts."""
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(lambda prompt: ask(prompt, **ask_kwargs), prompts))
+
+
+def roberta_large_f1(ids):
+    """roberta-large's F1 on these tweet ids: out-of-fold p >= 0.5, F1 per seed, mean over the 3 seeds."""
+    oof = pd.read_csv(TWEETS_DIR / "oof_roberta_large.csv")
+    oof = oof[oof["id"].isin(set(ids))].merge(load_tweets()[["id", "target"]], on="id", validate="many_to_one")
+    assert oof.groupby("seed")["id"].nunique().eq(len(set(ids))).all(), "some ids have no out-of-fold p"
+    f1_per_seed = [f1_score(s["target"], s["p"] >= 0.5) for _, s in oof.groupby("seed")]
+    return sum(f1_per_seed) / len(f1_per_seed)
 
 
 def load_tweets():
