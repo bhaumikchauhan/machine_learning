@@ -11,7 +11,7 @@ Most lessons use **Disaster Tweets**, so every prompting idea gets a number, and
 | | |
 |---|---|
 | Model | `claude-haiku-5-5` ($0.10 / $0.50 per million tokens in / out) |
-| Helper | [course.py](course.py): `ask()`, cost tracking, `load_tweets()` |
+| Helper | [course.py](course.py): `ask()`, `count_tokens()`, cost tracking, `load_tweets()` |
 | Venv | `prompting/venv` (anthropic, pandas, scikit-learn, ipykernel); select it as the notebook kernel |
 | Files with tweet text | `prompting/outputs/` (gitignored) |
 | Budget for the whole course | about $2 (a dev run of 300 tweets costs under 1 cent without thinking) |
@@ -34,7 +34,7 @@ Few-shot examples must never come from dev or test, for the same reason training
 | 1 | An evaluation set first | Dev and test split, a zero-shot baseline prompt, F1 and cost per run | ✅ | ✅ |
 | 2 | Clear and direct | Say exactly what counts as a disaster; read the errors before changing the prompt | ✅ | ✅ |
 | 3 | Data and instructions | XML tags around the data; a tweet that contains instructions (prompt injection) | ✅ | ✅ |
-| 4 | Output format | Structured outputs with an enum label (replaces prefill); what the schema costs in tokens | ⬜ | ⬜ |
+| 4 | Output format | Structured outputs with an enum label (replaces prefill); what the schema costs in tokens | ✅ | ⬜ |
 | 5 | Examples | Few-shot from the example pool: how many, which ones, does order matter | ⬜ | ⬜ |
 | 6 | Thinking and effort | Thinking off vs `low` / `medium` / `high`: F1 against cost and latency | ⬜ | ⬜ |
 | 7 | Noise | The same prompt run three times; the run-to-run spread; a keep rule for prompts | ⬜ | ⬜ |

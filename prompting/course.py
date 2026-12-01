@@ -52,17 +52,10 @@ def cost_of(usage):
             + (usage.cache_creation_input_tokens or 0) * PRICE_CACHE_WRITE)
 
 
-def ask(prompt, system="", thinking=False, effort=None, max_tokens=1000, output_format=None):
-    """Send one user message and return a Reply.
-
-    thinking=False turns thinking off (allowed at effort low, medium or high).
-    effort=None leaves the model's default, medium.
-    output_format is a JSON schema dict for structured outputs (lesson 4).
-    """
-    global spent
+def _request(prompt, system, thinking, effort, output_format):
+    """The request fields shared by ask() and count_tokens()."""
     request = dict(
         model=MODEL,
-        max_tokens=max_tokens,
         messages=[{"role": "user", "content": prompt}],
         thinking={"type": "adaptive"} if thinking else {"type": "disabled"},
     )
@@ -75,9 +68,25 @@ def ask(prompt, system="", thinking=False, effort=None, max_tokens=1000, output_
         output_config["format"] = {"type": "json_schema", "schema": output_format}
     if output_config:
         request["output_config"] = output_config
+    return request
 
+
+def count_tokens(prompt, system="", thinking=False, effort=None, output_format=None):
+    """Input tokens the same call to ask() would be billed for. Free: nothing is generated."""
+    return client.messages.count_tokens(**_request(prompt, system, thinking, effort, output_format)).input_tokens
+
+
+def ask(prompt, system="", thinking=False, effort=None, max_tokens=1000, output_format=None):
+    """Send one user message and return a Reply.
+
+    thinking=False turns thinking off (allowed at effort low, medium or high).
+    effort=None leaves the model's default, medium.
+    output_format is a JSON schema dict for structured outputs (lesson 4).
+    """
+    global spent
+    request = _request(prompt, system, thinking, effort, output_format)
     start = time.perf_counter()
-    message = client.messages.create(**request)
+    message = client.messages.create(max_tokens=max_tokens, **request)
     seconds = time.perf_counter() - start
 
     cost = cost_of(message.usage)
