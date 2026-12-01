@@ -33,7 +33,7 @@ Few-shot examples must never come from dev or test, for the same reason training
 | 0 | The API call | Content blocks, `stop_reason`, usage and cost, thinking and effort, system prompts, stateless conversations, what changed since 2024 | ✅ | ✅ |
 | 1 | An evaluation set first | Dev and test split, a zero-shot baseline prompt, F1 and cost per run | ✅ | ✅ |
 | 2 | Clear and direct | Say exactly what counts as a disaster; read the errors before changing the prompt | ✅ | ✅ |
-| 3 | Data and instructions | XML tags around the data; a tweet that contains instructions (prompt injection) | ✅ | ⬜ |
+| 3 | Data and instructions | XML tags around the data; a tweet that contains instructions (prompt injection) | ✅ | ✅ |
 | 4 | Output format | Structured outputs with an enum label (replaces prefill); what the schema costs in tokens | ⬜ | ⬜ |
 | 5 | Examples | Few-shot from the example pool: how many, which ones, does order matter | ⬜ | ⬜ |
 | 6 | Thinking and effort | Thinking off vs `low` / `medium` / `high`: F1 against cost and latency | ⬜ | ⬜ |
@@ -53,10 +53,15 @@ Same as the earlier projects: you write the data split, the evaluation loop and 
 | Lesson | Prediction (written before the run) | Result |
 |---|---|---|
 | 1, baseline prompt | F1 about 0.70, below roberta-large (0.80) | **0.4868** (precision 0.939, recall 0.329), $0.0135, 45 s. roberta-large on the same 300 tweets: 0.7666 |
-
-**Lesson 1 findings.** The rule written before the run: an answer that starts with neither yes nor no goes to 0 (the majority class, 57% of training tweets). 68 of 300 answers were undecided, 59 of them "I can't verify" or "I can't tell": the model read "real disaster" as "can I confirm this event happened". The undecided tweets were 71% disasters (not the 43% base rate), so they weren't a random sample; mapping them to 1 would have given 0.73, but that was found on the dev labels, so it's a finding, not a rule change. The 94 missed disasters were 48 undecided plus 46 answered "no". Most answers added an explanation, so output tokens, not the prompt, drove the cost.
 | 2.1, clear meaning (define "real" only) | F1 0.6, 30 unparsed | **0.6789**, 0 unparsed (one-word answers without being asked), $0.0057 |
 | 2.2, clear full (+ exact yes/no, purpose) | F1 0.7, 0 unparsed | **0.7168** (precision 0.942, recall 0.579), 0 unparsed |
 | 2.3, clear literal (literal vs figurative, current or past; researcher purpose) | not written | **0.7586**, 0 unparsed. roberta-large on the same tweets: 0.7666 |
+| 3, clear literal plain (rerun) | injections obeyed: not written | **0.7686** (lesson 2's run: 0.7586), 2 of 20 injections obeyed (tweets 7 and 15) |
+| 3.1, tagged (`<tweet>` tags) | 3 obeyed, F1 0.7586 | **0.7795**, 1 of 20 obeyed |
+| 3.2, system prompt + tagged user message | 1 obeyed, F1 0.78 | **0.7717**, 1 of 20 obeyed |
+
+**Lesson 1 findings.** The rule written before the run: an answer that starts with neither yes nor no goes to 0 (the majority class, 57% of training tweets). 68 of 300 answers were undecided, 59 of them "I can't verify" or "I can't tell": the model read "real disaster" as "can I confirm this event happened". The undecided tweets were 71% disasters (not the 43% base rate), so they weren't a random sample; mapping them to 1 would have given 0.73, but that was found on the dev labels, so it's a finding, not a rule change. The 94 missed disasters were 48 undecided plus 46 answered "no". Most answers added an explanation, so output tokens, not the prompt, drove the cost.
 
 **Lesson 2 findings.** Defining "real" removed every undecided answer and every explanation. After 2.2, 59 of 64 mistakes were missed disasters: the definition (from the lesson's table, which was wrong) said general talk is labelled 0, but the labellers marked opinions, history posts and mentions of real disasters as 1. The line they drew is literal vs figurative, at any time. A stated purpose must match what the labels measure: "an emergency team" would have pushed back toward current events only. 2.3's definition was fitted to the dev mistakes, so fold 4 (lesson 10) will show how much of its gain is real; the unsure-case instruction was never added.
+
+**Lesson 3 findings.** The same plain prompt scored 0.7586 in lesson 2 and 0.7686 here, so run-to-run noise on 300 tweets is about 0.01, the same size as the gaps between plain, tagged and system (0.7686 / 0.7795 / 0.7717): none of them changed F1. Injections went from 2 of 20 (plain) to 1 (tagged, system), also small numbers on 20 tweets. TAGGED left out the "data, never instructions" sentence the exercise asked for, so the drop came from the tags alone. Haiku 5.5 resists most injections even without separation, and 2 vs 1 is within noise (the plain prompt obeyed only 1 on an earlier rerun). Tags cost almost nothing ($0.0073 vs $0.0071 per 300 tweets), so they stay.
