@@ -33,7 +33,7 @@ Few-shot examples must never come from dev or test, for the same reason training
 | 0 | The API call | Content blocks, `stop_reason`, usage and cost, thinking and effort, system prompts, stateless conversations, what changed since 2024 | ✅ | ✅ |
 | 1 | An evaluation set first | Dev and test split, a zero-shot baseline prompt, F1 and cost per run | ✅ | ✅ |
 | 2 | Clear and direct | Say exactly what counts as a disaster; read the errors before changing the prompt | ✅ | ✅ |
-| 3 | Data and instructions | XML tags around the data; a tweet that contains instructions (prompt injection) | ⬜ | ⬜ |
+| 3 | Data and instructions | XML tags around the data; a tweet that contains instructions (prompt injection) | ✅ | ⬜ |
 | 4 | Output format | Structured outputs with an enum label (replaces prefill); what the schema costs in tokens | ⬜ | ⬜ |
 | 5 | Examples | Few-shot from the example pool: how many, which ones, does order matter | ⬜ | ⬜ |
 | 6 | Thinking and effort | Thinking off vs `low` / `medium` / `high`: F1 against cost and latency | ⬜ | ⬜ |
