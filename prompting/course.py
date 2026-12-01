@@ -126,6 +126,14 @@ def load_dev():
     return dev
 
 
+def normalise(texts):
+    """Tweet texts reduced for near-duplicate checks: lower case, no URLs, letters only, single spaces."""
+    return (texts.str.lower()
+            .str.replace(r"http\S+", "", regex=True)
+            .str.replace(r"[^a-z ]", " ", regex=True)
+            .str.split().str.join(" "))
+
+
 def roberta_large_pred(ids):
     """roberta-large's out-of-fold prediction per tweet id: mean p over the 3 seeds, then p >= 0.5."""
     oof = pd.read_csv(TWEETS_DIR / "oof_roberta_large.csv")
