@@ -3,7 +3,7 @@ id,kind,question,key
 2,answerable,How many parameters did the character-level GPT have?,10788929|10.8 million|10.79 million
 3,answerable,What held-out accuracy did the CNN reach on Digit Recognizer?,98.84
 4,answerable,Which customer segment was the largest in the credit card clustering?,cash borrowers
-5,answerable,What validation loss did the bigram baseline reach in GPT from scratch?,2.54
+5,answerable,What loss did the bigram baseline reach in GPT from scratch?,2.54
 6,answerable,What share of borrowers were defaulters in Give Me Some Credit?,6.7
 7,answerable,Which model was chosen as the final model for House Prices?,ridge
 8,answerable,By about how much did the Kaggle score sit above grouped CV for the Disaster Tweets models?,0.04
@@ -14,3 +14,9 @@ id,kind,question,key
 13,near miss,What learning rate was BERT-base fine-tuned with?,
 14,outside knowledge,Who wrote the RoBERTa paper?,
 15,false premise,Why did twitter-roberta-base beat roberta-large?,
+16,outside knowledge,Who created kaggle website?,
+17,outside knowledge,Why was character level token selected for GPT from scratch?,
+18,false premise,What was the kaggle score for credit card clustering?,
+19,false premise,How was a score of 1 achieved for Digit Recognizer?,
+20,near miss,What was the kaggle F1 score for Give Me Some Credit?,
+21,near miss,What was the order of problems solved?,

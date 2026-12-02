@@ -193,8 +193,8 @@ def _plain(text):
 
 
 _ABSTAIN = re.compile(r"i don't know|i do not know|not (mentioned|stated|specified|included|provided|given|in the document)"
-                      r"|does(n't| not) (say|mention|state|specify|include|provide|contain|give)|no information"
-                      r"|cannot (be determined|determine|answer)|can't (determine|answer)")
+                      r"|does(n't| not) (\w+ )?(say|mention|state|specify|include|provide|contain|give|report|list|describe|explain)"
+                      r"|no information|cannot (be determined|determine|answer)|can't (determine|answer)")
 
 
 def abstained(answer):
