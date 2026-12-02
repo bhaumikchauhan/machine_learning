@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import anthropic
+import numpy as np
 import pandas as pd
 from sklearn.metrics import f1_score, precision_score, recall_score
 
@@ -139,6 +140,35 @@ def roberta_large_pred(ids):
     oof = pd.read_csv(TWEETS_DIR / "oof_roberta_large.csv")
     p = oof[oof["id"].isin(set(ids))].groupby("id")["p"].mean()
     return (p >= 0.5).astype(int).rename("roberta_pred")
+
+
+def _f1_resampled(target, preds, n, seed):
+    """F1 of each prediction column on n bootstrap resamples of the rows (the same resamples for every column)."""
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(target), size=(n, len(target)))
+    t = np.asarray(target)[idx]
+    out = []
+    for pred in preds:
+        p = np.asarray(pred)[idx]
+        tp = (p & t).sum(axis=1)
+        fp = (p & ~t).sum(axis=1)
+        fn = (~p & t).sum(axis=1)
+        out.append(2 * tp / (2 * tp + fp + fn))
+    return out
+
+
+def bootstrap_f1(results, n=2000, seed=0):
+    """F1 of one run on n resamples of its tweets: how much F1 depends on which tweets are in the dev set."""
+    return _f1_resampled(results["target"].astype(bool), [results["pred"].astype(bool)], n, seed)[0]
+
+
+def paired_bootstrap(results_a, results_b, n=2000, seed=0):
+    """F1(b) - F1(a) on n resamples of the tweets, both runs scored on the same resampled tweets each time."""
+    a = results_a.set_index("id")
+    b = results_b.set_index("id").loc[a.index]
+    assert (a["target"] == b["target"]).all()
+    f1_a, f1_b = _f1_resampled(a["target"].astype(bool), [a["pred"].astype(bool), b["pred"].astype(bool)], n, seed)
+    return f1_b - f1_a
 
 
 def compare(runs):

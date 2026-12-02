@@ -37,7 +37,7 @@ Few-shot examples must never come from dev or test, for the same reason training
 | 4 | Output format | Structured outputs with an enum label (replaces prefill); what the schema costs in tokens | ✅ | ✅ |
 | 5 | Examples | Few-shot from the example pool: how many, which ones, does order matter | ✅ | ✅ |
 | 6 | Thinking and effort | Thinking off vs `low` / `medium` / `high`: F1 against cost and latency | ✅ | ✅ |
-| 7 | Noise | The same prompt run three times; the run-to-run spread; a keep rule for prompts | ⬜ | ⬜ |
+| 7 | Noise | The same prompt run three times; the run-to-run spread; a keep rule for prompts | ✅ | ⬜ |
 | 8 | Grounded answers | A new task: answer from a document, quote first, say "I don't know" | ⬜ | ⬜ |
 | 9 | Cost and latency | Prompt caching, the Batches API (half price), token counting, concurrent calls | ⬜ | ⬜ |
 | 10 | The test set | The best prompt on fold 4, once; compared with roberta-large | ⬜ | ⬜ |
