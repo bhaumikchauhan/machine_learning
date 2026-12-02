@@ -39,6 +39,8 @@ class Reply:
     cost: float
     seconds: float
     message: anthropic.types.Message  # the full response, for anything else
+    cache_write_tokens: int = 0  # lesson 9: input tokens written to the cache (billed at 1.25x)
+    cache_read_tokens: int = 0   # lesson 9: input tokens read from the cache (billed at 0.1x)
 
 
 def text_of(message):
@@ -54,15 +56,19 @@ def cost_of(usage):
             + (usage.cache_creation_input_tokens or 0) * PRICE_CACHE_WRITE)
 
 
-def _request(prompt, system, thinking, effort, output_format):
-    """The request fields shared by ask() and count_tokens()."""
+def _request(prompt, system, thinking, effort, output_format, cache=False):
+    """The request fields shared by ask(), count_tokens() and ask_batch().
+
+    cache=True marks the end of the system prompt as a cache breakpoint (lesson 9): the system prompt, and the
+    schema rendered with it, become a prefix later calls can read from the cache.
+    """
     request = dict(
         model=MODEL,
         messages=[{"role": "user", "content": prompt}],
         thinking={"type": "adaptive"} if thinking else {"type": "disabled"},
     )
     if system:
-        request["system"] = system
+        request["system"] = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}] if cache else system
     output_config = {}
     if effort:
         output_config["effort"] = effort
@@ -78,24 +84,83 @@ def count_tokens(prompt, system="", thinking=False, effort=None, output_format=N
     return client.messages.count_tokens(**_request(prompt, system, thinking, effort, output_format)).input_tokens
 
 
-def ask(prompt, system="", thinking=False, effort=None, max_tokens=1000, output_format=None):
+def _reply(message, seconds, discount=1.0):
+    """A Reply for one response; discount=0.5 for the Batches API."""
+    global spent
+    cost = cost_of(message.usage) * discount
+    with _spent_lock:
+        spent += cost
+    return Reply(text_of(message), message.stop_reason, message.usage.input_tokens, message.usage.output_tokens,
+                 cost, seconds, message, message.usage.cache_creation_input_tokens or 0,
+                 message.usage.cache_read_input_tokens or 0)
+
+
+def ask(prompt, system="", thinking=False, effort=None, max_tokens=1000, output_format=None, cache=False):
     """Send one user message and return a Reply.
 
     thinking=False turns thinking off (allowed at effort low, medium or high).
     effort=None leaves the model's default, medium.
     output_format is a JSON schema dict for structured outputs (lesson 4).
+    cache=True caches the system prompt (lesson 9).
     """
-    global spent
-    request = _request(prompt, system, thinking, effort, output_format)
+    request = _request(prompt, system, thinking, effort, output_format, cache)
     start = time.perf_counter()
     message = client.messages.create(max_tokens=max_tokens, **request)
-    seconds = time.perf_counter() - start
+    return _reply(message, time.perf_counter() - start)
 
-    cost = cost_of(message.usage)
-    with _spent_lock:
-        spent += cost
-    return Reply(text_of(message), message.stop_reason, message.usage.input_tokens,
-                 message.usage.output_tokens, cost, seconds, message)
+
+def ask_batch(prompts, poll_seconds=15, max_tokens=1000, **ask_kwargs):
+    """ask() for each prompt through the Message Batches API: half price, but asynchronous.
+
+    Submits one batch, checks its status every poll_seconds until it has ended, and returns the replies in the
+    same order as the prompts. A request that didn't succeed comes back as a Reply with empty text and its
+    result type (errored, canceled, expired) as stop_reason. Reply.seconds is the wait for the whole batch.
+    """
+    settings = dict(system="", thinking=False, effort=None, output_format=None, cache=False)
+    unknown = set(ask_kwargs) - set(settings)
+    assert not unknown, f"ask_batch() doesn't take {unknown}"
+    settings.update(ask_kwargs)
+    start = time.perf_counter()
+    requests = [{"custom_id": str(i), "params": dict(max_tokens=max_tokens, **_request(prompt, **settings))}
+                for i, prompt in enumerate(prompts)]
+    batch = client.messages.batches.create(requests=requests)
+    print(f"batch {batch.id}: {len(requests)} requests submitted")
+    while batch.processing_status != "ended":
+        time.sleep(poll_seconds)
+        batch = client.messages.batches.retrieve(batch.id)
+        counts = batch.request_counts
+        print(f"  {time.perf_counter() - start:5.0f} s: {batch.processing_status}, "
+              f"{counts.succeeded} succeeded, {counts.processing} processing, {counts.errored} errored")
+    seconds = time.perf_counter() - start
+    replies = [None] * len(prompts)
+    for result in client.messages.batches.results(batch.id):
+        i = int(result.custom_id)
+        if result.result.type == "succeeded":
+            replies[i] = _reply(result.result.message, seconds, discount=0.5)
+        else:
+            replies[i] = Reply("", result.result.type, 0, 0, 0.0, seconds, None)
+    return replies
+
+
+def usage_table(runs):
+    """{name: list of Replies} -> per run: calls that wrote or read the cache, token totals, cost, seconds per call."""
+    rows = {}
+    for name, replies in runs.items():
+        rows[name] = {
+            "calls": len(replies),
+            "calls that wrote the cache": sum(r.cache_write_tokens > 0 for r in replies),
+            "calls that read the cache": sum(r.cache_read_tokens > 0 for r in replies),
+            "input tokens (full price)": sum(r.input_tokens for r in replies),
+            "cache write tokens": sum(r.cache_write_tokens for r in replies),
+            "cache read tokens": sum(r.cache_read_tokens for r in replies),
+            "output tokens": sum(r.output_tokens for r in replies),
+            "cost $": round(sum(r.cost for r in replies), 5),
+            "seconds per call": round(np.mean([r.seconds for r in replies]), 2),
+        }
+    out = pd.DataFrame(rows).T
+    counts = [c for c in out.columns if c not in ("cost $", "seconds per call")]
+    out[counts] = out[counts].astype(int)
+    return out
 
 
 def ask_many(prompts, workers=8, **ask_kwargs):
