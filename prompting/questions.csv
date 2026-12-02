@@ -1,0 +1,16 @@
+id,kind,question,key
+1,answerable,What score did the final Disaster Tweets model get on Kaggle?,0.84860|0.8486
+2,answerable,How many parameters did the character-level GPT have?,10788929|10.8 million|10.79 million
+3,answerable,What held-out accuracy did the CNN reach on Digit Recognizer?,98.84
+4,answerable,Which customer segment was the largest in the credit card clustering?,cash borrowers
+5,answerable,What validation loss did the bigram baseline reach in GPT from scratch?,2.54
+6,answerable,What share of borrowers were defaulters in Give Me Some Credit?,6.7
+7,answerable,Which model was chosen as the final model for House Prices?,ridge
+8,answerable,By about how much did the Kaggle score sit above grouped CV for the Disaster Tweets models?,0.04
+9,answerable,What learning rate was roberta-large fine-tuned with?,1e-5|0.00001|10^-5|10⁻⁵
+10,answerable,On which GPU was the character-level GPT trained?,4070
+11,answerable,"What eps did DBSCAN use, taken from the k-distance curve?",2.5
+12,answerable,How much higher was roberta-large's Kaggle score than BERT-base's?,0.0083|0.00827
+13,near miss,What learning rate was BERT-base fine-tuned with?,
+14,outside knowledge,Who wrote the RoBERTa paper?,
+15,false premise,Why did twitter-roberta-base beat roberta-large?,

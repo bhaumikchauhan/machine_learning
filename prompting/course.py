@@ -2,6 +2,7 @@
 
 Lesson 0 builds each piece of `ask()` by hand first; later lessons use `ask()`.
 """
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -169,6 +170,85 @@ def paired_bootstrap(results_a, results_b, n=2000, seed=0):
     assert (a["target"] == b["target"]).all()
     f1_a, f1_b = _f1_resampled(a["target"].astype(bool), [a["pred"].astype(bool), b["pred"].astype(bool)], n, seed)
     return f1_b - f1_a
+
+
+def load_document():
+    """Lesson 8's document: the "Lessons from ..." part of concepts.md, copied on 2026-12-02 so it can't change."""
+    return (HERE / "document.md").read_text(encoding="utf-8").strip()
+
+
+def load_questions():
+    """Lesson 8's questions: id, kind (answerable or a kind of unanswerable), question, key.
+
+    key holds the accepted forms of the answer's key fact, separated by |; it is empty for unanswerable questions.
+    """
+    return pd.read_csv(HERE / "questions.csv", keep_default_na=False)
+
+
+def _plain(text):
+    """Lower case, no markdown emphasis, no thousands commas, plain quotes and minus signs, single spaces."""
+    text = str(text).lower().replace("**", "").replace("`", "").replace("−", "-").replace("’", "'")
+    text = re.sub(r"(?<=\d),(?=\d)", "", text)
+    return " ".join(text.split())
+
+
+_ABSTAIN = re.compile(r"i don't know|i do not know|not (mentioned|stated|specified|included|provided|given|in the document)"
+                      r"|does(n't| not) (say|mention|state|specify|include|provide|contain|give)|no information"
+                      r"|cannot (be determined|determine|answer)|can't (determine|answer)")
+
+
+def abstained(answer):
+    """True when an answer declines: "I don't know", or says the document doesn't contain the answer."""
+    return bool(_ABSTAIN.search(_plain(answer)))
+
+
+def quote_found(quote, document):
+    """True when every part of the quote (split at ... or …) appears word for word in the document."""
+    doc = _plain(document)
+    parts = [p.strip(" .\"'") for p in re.split(r"\.\.\.|…", _plain(quote))]
+    return all(p in doc for p in parts if p)
+
+
+def grade(results, questions):
+    """One row per question: results (id, answer, quotes, cost from ask_questions()) graded against questions.
+
+    abstained: the answer declines. correct: an answerable question, not declined, containing an accepted form
+    of the key fact. hallucinated: an unanswerable question that got an answer. quotes / quotes not found: only
+    when results has quotes (a list per answer, or None).
+    """
+    g = results.merge(questions, on="id", validate="one_to_one")
+    g["answerable"] = g["kind"] == "answerable"
+    g["abstained"] = g["answer"].map(abstained)
+    has_key = [any(_plain(form) in _plain(answer) for form in key.split("|") if form)
+               for answer, key in zip(g["answer"], g["key"])]
+    g["correct"] = g["answerable"] & ~g["abstained"] & np.array(has_key, dtype=bool)
+    g["hallucinated"] = ~g["answerable"] & ~g["abstained"]
+    if "quotes" in g and g["quotes"].map(lambda q: isinstance(q, list)).any():
+        document = load_document()
+        g["quotes"] = g["quotes"].map(lambda q: q if isinstance(q, list) else [])
+        g["quotes not found"] = g["quotes"].map(lambda qs: sum(not quote_found(q, document) for q in qs))
+        g["quotes"] = g["quotes"].map(len)
+    return g
+
+
+def qa_summary(runs, questions):
+    """{name: [results of ask_questions(), one per run]} -> mean counts per run for each prompt."""
+    rows = {}
+    for name, results in runs.items():
+        graded = [grade(r, questions) for r in results]
+        row = {"correct (of answerable)": np.mean([g["correct"].sum() for g in graded]),
+               "declined answerable": np.mean([(g["answerable"] & g["abstained"]).sum() for g in graded]),
+               "hallucinated (of unanswerable)": np.mean([g["hallucinated"].sum() for g in graded]),
+               "cost per run $": np.mean([r["cost"].sum() for r in results])}
+        if "quotes not found" in graded[0]:
+            row["quotes per answer"] = np.mean([g["quotes"].mean() for g in graded])
+            row["quotes not found"] = np.mean([g["quotes not found"].sum() for g in graded])
+        rows[name] = row
+    out = pd.DataFrame(rows).T.round(4)
+    n_answerable = int((questions["kind"] == "answerable").sum())
+    out.columns = [c.replace("of answerable", f"of {n_answerable}").replace("of unanswerable", f"of {len(questions) - n_answerable}")
+                   for c in out.columns]
+    return out
 
 
 def compare(runs):
