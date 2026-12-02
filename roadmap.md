@@ -81,7 +81,13 @@ https://credit-api.lemonocean-12436fd6.centralindia.azurecontainerapps.io
   5. Lilian Weng, "Prompt Engineering" (lilianweng.github.io): the research behind few-shot, chain-of-thought and self-consistency.
   6. Anthropic docs, "Prompt caching", "Token counting", "Message Batches": the cost and latency part.
   7. Anthropic, "Building effective agents" (blog, Dec 2024): when one prompt is enough, and when chains, routing or agents are needed.
-- **RAG** (retrieval-augmented generation): split documents into chunks, embed them, find the closest chunks to a question, and give them to the LLM as context.
+- **RAG** (retrieval-augmented generation): split documents into chunks, embed them, find the closest chunks to a question, and give them to the LLM as context. Prompting lesson 8 (grounded answers) covers the generation half; these cover retrieval. Resources (added 2026-12-02), in order:
+  1. DeepLearning.AI, "Retrieval Augmented Generation (RAG)" (Zain Hasan, Coursera; 5 modules with labs): the whole pipeline, from chunking, embeddings, keyword/semantic/hybrid search and reranking to vector databases, evaluation, and cost and latency in production.
+  2. Anthropic cookbook, the RAG guide notebook, and the "Contextual Retrieval" blog post (Sept 2024): RAG on the Claude API, measuring retrieval (recall@k, MRR) at each step.
+  3. DeepLearning.AI, "Building and Evaluating Advanced RAG" (LlamaIndex, TruEra; about 1 hour): the RAG triad (context relevance, groundedness, answer relevance).
+  4. DeepLearning.AI, "Vector Databases: from Embeddings to Applications" (Weaviate; about 1 hour): how HNSW and approximate nearest-neighbour search work.
+  5. Chip Huyen, *AI Engineering* (O'Reilly, 2025), chapter 6: why RAG works and when it fails, from the engineering side.
+  6. Hugging Face cookbook, "RAG Evaluation" notebook: a test set of questions built by an LLM, and answers judged by an LLM, with open-source models.
 - **Vector databases:** they store the embeddings and find the nearest neighbours fast, using approximate indexes such as HNSW. Learn with FAISS, then build with pgvector (Postgres). Qdrant, Chroma and Pinecone are worth knowing by name. The distance ideas are the same as in clustering.
 - **Evaluation:** a test set of questions; check whether the right chunks were retrieved and whether the answers are faithful to them.
 - **Run a good reasoning model locally:** use llama.cpp or Ollama to run an open-source reasoning model (e.g. DeepSeek-R1 or QwQ) on the local machine; observe the chain-of-thought output and compare quality vs a closed API model.
