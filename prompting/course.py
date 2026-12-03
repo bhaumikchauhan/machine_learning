@@ -11,6 +11,7 @@ from pathlib import Path
 
 import anthropic
 import numpy as np
+import ollama
 import pandas as pd
 from sklearn.metrics import f1_score, precision_score, recall_score
 
@@ -38,9 +39,10 @@ class Reply:
     output_tokens: int
     cost: float
     seconds: float
-    message: anthropic.types.Message  # the full response, for anything else
+    message: anthropic.types.Message  # the full response, for anything else (an ollama.ChatResponse for ask_local())
     cache_write_tokens: int = 0  # lesson 9: input tokens written to the cache (billed at 1.25x)
     cache_read_tokens: int = 0   # lesson 9: input tokens read from the cache (billed at 0.1x)
+    thinking: str = ""           # ask_local(): the model's thinking text (Claude's isn't returned)
 
 
 def text_of(message):
@@ -163,10 +165,40 @@ def usage_table(runs):
     return out
 
 
-def ask_many(prompts, workers=8, **ask_kwargs):
-    """ask() for each prompt, several at a time. Returns the replies in the same order as the prompts."""
+def ask_many(prompts, workers=8, ask_fn=None, **ask_kwargs):
+    """ask() for each prompt, several at a time. Returns the replies in the same order as the prompts.
+
+    ask_fn=course.ask_local sends them to the local model instead of Claude (the default, ask()).
+    """
+    ask_fn = ask_fn or ask
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(lambda prompt: ask(prompt, **ask_kwargs), prompts))
+        return list(pool.map(lambda prompt: ask_fn(prompt, **ask_kwargs), prompts))
+
+
+# A local open-weight model served by Ollama (plan_prompting.md, "Next: a local open-weight model")
+LOCAL_MODEL = "qwen3.5:9b"
+local_client = ollama.Client()  # the Ollama server on http://localhost:11434
+
+
+def ask_local(prompt, system="", think=False, output_format=None, model=None, max_tokens=6000, num_ctx=8192,
+              options=None):
+    """ask() for the local model: the same Reply, with cost 0 and the thinking text in Reply.thinking.
+
+    think=True lets the model think before answering (Ollama's default for Qwen3.5 is on, so it's off here,
+    as in ask()). output_format is the same JSON schema dict ask() takes. max_tokens caps thinking + answer
+    together (a reply cut there has stop_reason "length" and usually won't parse). num_ctx is the context
+    window, prompt + thinking + answer; Ollama's default 4,096 is too small for long thinking, and changing
+    it reloads the model. options passes other Ollama settings (temperature, seed, ...); unset ones keep the
+    model's defaults.
+    """
+    messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
+    settings = {"num_predict": max_tokens, "num_ctx": num_ctx, **(options or {})}
+    start = time.perf_counter()
+    response = local_client.chat(model=model or LOCAL_MODEL, messages=messages, think=think,
+                                 format=output_format, options=settings)
+    return Reply(response.message.content or "", response.done_reason, response.prompt_eval_count or 0,
+                 response.eval_count or 0, 0.0, time.perf_counter() - start, response,
+                 thinking=response.message.thinking or "")
 
 
 def roberta_large_f1(ids):
