@@ -40,7 +40,7 @@ Few-shot examples must never come from dev or test, for the same reason training
 | 7 | Noise | The same prompt run three times; the run-to-run spread; a keep rule for prompts | ✅ | ✅ |
 | 8 | Grounded answers | A new task: answer from a document, quote first, say "I don't know" | ✅ |✅ |
 | 9 | Cost and latency | Prompt caching, the Batches API (half price), token counting, concurrent calls | ✅ |✅ |
-| 10 | The test set | The best prompt on fold 4, once; compared with roberta-large | ⬜ | ⬜ |
+| 10 | The test set | The best prompt on fold 4, once; compared with roberta-large | ✅ | ⬜ |
 
 Each lesson is built when the previous one is done, so it can use what the earlier lessons found.
 
