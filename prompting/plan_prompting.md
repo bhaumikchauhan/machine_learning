@@ -112,7 +112,7 @@ Same as the earlier projects: you write the data split, the evaluation loop and 
 
 ## Next: a local open-weight model (Qwen)
 
-Added on 2026-12-03, after the course. Phase 2's second part is about finding a good reasoning model; this starts with the same tweets, because the evaluation set, the noise measurements and Haiku's results are already there. One family first (Qwen), at two sizes, with thinking on and off, so size and reasoning can be told apart. Branch `local-models`.
+Added on 2026-12-03, after the course. Phase 2's second part is about finding a good reasoning model; this starts with the same tweets, because the evaluation set, the noise measurements and Haiku's results are already there. One model first, **Qwen3.5 9B** (`qwen3.5:9b`), with thinking on and off, so the effect of reasoning can be told apart. Branch `local-models`.
 
 Rules carried over from the course:
 - **Compare on dev, not fold 4.** Fold 4 has given its one test score; choosing a model on it would make it a dev set. Only the chosen setup may run on fold 4, once.
@@ -121,12 +121,12 @@ Rules carried over from the course:
 
 | # | Step | Who | Done |
 |---|---|---|---|
-| 1 | Install Ollama (Windows installer from ollama.com); check `ollama --version`. GPU: RTX 4070 SUPER, 12 GB | User | ⬜ |
-| 2 | Choose the models: the newest Qwen family with thinking on ollama.com/library, two sizes that fit 12 GB at 4-bit (about 8–9B and about 14B); `ollama pull` both | User chooses, Claude checks they fit | ⬜ |
+| 1 | Install Ollama (Windows installer from ollama.com); check `ollama --version`. GPU: RTX 4070 SUPER, 12 GB | User | ✅ 0.40.19 |
+| 2 | Choose the model and `ollama pull` it. **Chosen: `qwen3.5:9b`** (Q4_K_M, 5.6 GB; default sampling temperature 1, top_p 0.95, top_k 20, presence penalty 1.5). Considered: `qwen3:14b` (9.3 GB, the only Qwen 14B on Ollama, an older generation; Qwen3.5 and 3.6 have no 14B) and `deepseek-r1:14b` (9.0 GB, Qwen2.5 14B distilled from DeepSeek-R1's reasoning; always thinks, so no on/off comparison) | User chooses, Claude checks it fits | Chosen ✅, pull ⬜ |
 | 3 | Smoke test: `ollama run <model>` on one made-up tweet; `ollama ps` must show 100% GPU (less means part runs on the CPU, slowly) | User | ⬜ |
 | 4 | Helper: `ask_local()` in course.py, returning the same `Reply` as `ask()` (text, tokens, seconds, cost 0), the schema as Ollama's `format`, `think=True/False`; the `ollama` package in prompting/venv. `evaluate()` gets a way to use it instead of Claude | Claude the helper, user `evaluate()` | ⬜ |
 | 5 | Plumbing test on 10 dev tweets: does the schema hold, how many replies parse, does thinking switch on and off, seconds per tweet | Together | ⬜ |
-| 6 | Write the comparison plan before any run: 4 setups (2 sizes × thinking on/off), 3 runs each on the 300 dev tweets, the keep rule against Haiku's reason first (mean 0.7753, spread 0.0094), and the temperature (at 0 the 3 runs may be identical). Optional: the 9B at 8-bit (about 9.5 GB), the same model as the 9B at 4-bit, to measure what quantisation alone costs | User | ⬜ |
+| 6 | Write the comparison plan before any run: 2 setups (thinking on/off), 3 runs each on the 300 dev tweets, the keep rule against Haiku's reason first (mean 0.7753, spread 0.0094), and the sampling settings (the defaults sample at temperature 1, so runs will differ; at 0 they may be identical). Optional: `qwen3.5:9b-q8_0` (8-bit, 9.5 GB), the same model at 8-bit, to measure what quantisation alone costs | User | ⬜ |
 | 7 | Run and measure: F1, precision, recall, seconds per tweet, paired bootstrap against Haiku's runs | User runs, Claude analyses | ⬜ |
 | 8 | Decide; the chosen setup may run on fold 4 once (free locally) | User | ⬜ |
 | 9 | A reasoning task: lesson 8's questions plus harder ones that combine several facts. Raise Ollama's `num_ctx` above the 4,800-token document, or it is cut silently | Later | ⬜ |
