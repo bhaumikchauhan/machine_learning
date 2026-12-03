@@ -11,9 +11,9 @@ import course
 
 
 #Disasters are 43% of the training tweets, so the majority class is 0, and undecided goes to 0
-def evaluate(template, df, parse=None, **ask_kwargs):
+def evaluate(template, df, parse=None, workers=8, **ask_kwargs):
     start = time.perf_counter()
-    replies = course.ask_many([template.format(text=t) for t in df["text"]], workers=8, **ask_kwargs)
+    replies = course.ask_many([template.format(text=t) for t in df["text"]], workers=workers, **ask_kwargs)
     true_positives = 0
     true_negatives = 0
     false_positives = 0
