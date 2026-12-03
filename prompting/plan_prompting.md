@@ -126,7 +126,7 @@ Rules carried over from the course:
 | 3 | Smoke test: `ollama run <model>` on one made-up tweet; `ollama ps` must show 100% GPU (less means part runs on the CPU, slowly) | User | ⬜ |
 | 4 | Helper: `ask_local()` in course.py, returning the same `Reply` as `ask()` (text, tokens, seconds, cost 0), the schema as Ollama's `format`, `think=True/False`; the `ollama` package in prompting/venv. `evaluate()` gets a way to use it instead of Claude | Claude the helper, user `evaluate()` | ⬜ |
 | 5 | Plumbing test on 10 dev tweets: does the schema hold, how many replies parse, does thinking switch on and off, seconds per tweet | Together | ⬜ |
-| 6 | Write the comparison plan before any run: 4 setups (2 sizes × thinking on/off), 3 runs each on the 300 dev tweets, the keep rule against Haiku's reason first (mean 0.7753, spread 0.0094), and the temperature (at 0 the 3 runs may be identical) | User | ⬜ |
+| 6 | Write the comparison plan before any run: 4 setups (2 sizes × thinking on/off), 3 runs each on the 300 dev tweets, the keep rule against Haiku's reason first (mean 0.7753, spread 0.0094), and the temperature (at 0 the 3 runs may be identical). Optional: the 9B at 8-bit (about 9.5 GB), the same model as the 9B at 4-bit, to measure what quantisation alone costs | User | ⬜ |
 | 7 | Run and measure: F1, precision, recall, seconds per tweet, paired bootstrap against Haiku's runs | User runs, Claude analyses | ⬜ |
 | 8 | Decide; the chosen setup may run on fold 4 once (free locally) | User | ⬜ |
 | 9 | A reasoning task: lesson 8's questions plus harder ones that combine several facts. Raise Ollama's `num_ctx` above the 4,800-token document, or it is cut silently | Later | ⬜ |
