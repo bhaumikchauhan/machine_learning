@@ -64,3 +64,6 @@ disaster-tweets/bert_runs/
 disaster-tweets/trainer_output/
 # Prompting course: outputs that contain tweet text
 prompting/outputs/
+
+# Claude Code: personal settings stay local (the skills in .claude/skills are shared)
+.claude/settings.local.json
