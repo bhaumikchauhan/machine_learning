@@ -67,3 +67,5 @@ prompting/outputs/
 
 # Claude Code: personal settings stay local (the skills in .claude/skills are shared)
 .claude/settings.local.json
+# Local model run output (contains tweet text)
+prompting/ollama_output.txt
