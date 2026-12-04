@@ -124,6 +124,40 @@ One end-to-end project on data I pick. It's the centrepiece of the portfolio.
 - **Telling the story:** each portfolio project in two minutes; backend experience framed as production ML strength.
 - **RLHF (Reinforcement Learning from Human Feedback):** how frontier models are aligned after SFT — humans rank pairs of outputs instead of writing full demonstrations, a reward model is trained on those rankings, and the LLM is fine-tuned with RL to maximise the reward. Covers: why SFT alone doesn't scale (annotation cost), the reward model, PPO and alternatives (DPO), and the trade-offs.
 
+### Phase 6: Agentic AI ⬜
+
+Added 2026-12-04. An agent is an LLM in a loop: it picks a tool (read a file, run the tests), sees the result, and picks the next step until the task is done. A multi-agent system is several such loops, each with its own role, instructions and tools, handing work to each other.
+
+**Study first:**
+
+| # | Resource | What it gives |
+|---|---|---|
+| 1 | Anthropic, "Building effective agents" (blog, Dec 2024; also in phase 2) | Workflows against agents, and the patterns: prompt chaining, routing, orchestrator-workers, evaluator-optimizer |
+| 2 | Hugging Face, "AI Agents Course" (free, huggingface.co/learn) | Tools, the think-act-observe loop, frameworks compared |
+| 3 | DeepLearning.AI, "MCP: Build Rich-Context AI Apps with Anthropic" (short course) | The Model Context Protocol: giving an agent tools and data through one standard interface |
+| 4 | Claude Agent SDK docs (Anthropic) | The agent loop, tools, subagents and permissions; used to build the project |
+| Optional | DeepLearning.AI, "AI Agents in LangGraph" or "Multi AI Agent Systems with crewAI" | Another framework's way of wiring agents together |
+
+**Concepts:** tool use, the agent loop, orchestration and handoffs, shared files against messages between agents, human checkpoints, guardrails (a sandbox, permissions, limits on steps and cost), evaluating agents (task success over several runs, since runs differ).
+
+**Project: a spec-to-demo agent team.** In: a business spec in plain words (for example, "a small library wants members to reserve books online"). Out: a running app, its tests and a demo video.
+
+| Agent | Takes | Produces |
+|---|---|---|
+| Analyst | The business spec | The technical spec: user stories, acceptance criteria, data model, API endpoints, and open questions for me |
+| Developer | The technical spec | The app (the phase 1 stack: FastAPI, a small UI, Docker) |
+| Tester | The technical spec and the running app | Tests built from the acceptance criteria (pytest for the API, Playwright for the UI); failures go back to the developer |
+| Demo maker | The running app and the acceptance criteria | A scripted walkthrough recorded with Playwright, narration by text-to-speech, joined with ffmpeg |
+| Orchestrator | Everything above | Runs the steps in order, stops for my approval of the technical spec, retries the develop-and-test loop up to a limit |
+
+Habits carried over:
+- **The tester sees the spec, not the code.** Tests written from the code check what the code does, not what the spec asks: the agent version of leakage.
+- **An evaluation set written before building:** a few business specs; the score is the share of acceptance criteria that pass, over several runs per spec. One spec stays unseen until the end, like a test set.
+- **Cost and time per spec logged**, as in the prompting course.
+- **Generated code runs in a container**, never with my keys or files in reach.
+
+**Done when** the unseen business spec goes in and a working app, passing tests and a demo video come out, with only my approval of the technical spec in between; the success rate and cost on the evaluation set are written up.
+
 ## Alongside the phases
 
 | Track | What | When |
