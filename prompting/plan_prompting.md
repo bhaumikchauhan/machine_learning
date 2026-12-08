@@ -134,3 +134,29 @@ Rules carried over from the course:
 Time: with thinking on, a local model may write hundreds of tokens per tweet, so a run of 300 tweets could take tens of minutes; step 5 measures it before step 6 plans the runs.
 
 **Steps 6–8 skipped (2026-12-04).** The goal, running a model locally, is met: Qwen3.5 9B runs fully on the GPU with the frozen prompt and schema, 0 unparsed. A comparison with 3 runs of thinking on would take about 5¼ hours, and Haiku itself stayed below roberta-large on fold 4, so the user judged the comparison not worth the time. How Qwen3.5 9B scores against Haiku is not measured. Step 9 stays open for the reasoning-model question.
+
+### A model bigger than the GPU: Qwen4 35B-A3B (2026-12-08)
+
+The question: can a model three times the size of the GPU's memory run here? `qwen4:35b-a3b` (Ollama's official build, 4-bit, 36 GB) is a mixture of experts: 35B parameters, about 3B used per token. A YouTube test of six cards with 6–12 GB said yes, with 32 GB of RAM at least. This PC: 12 GB of GPU memory, 32 GB of RAM. Ollama 0.40.21.
+
+Predictions: "it can run, with RAM holding the rest of the weights" (right); "about a third on the GPU, as 12 GB is a third of 37" (right: `ollama ps` showed 26% GPU / 74% CPU); the 3-bit build is not worth it for reasoning, as the quality lost matters more than the speed gained (agreed).
+
+Test: `ollama run qwen4:35b-a3b --verbose "Explain in five sentences why the sky is blue."`, twice per load. [monitor.py](monitor.py) logged CPU, RAM, disk and GPU once a second during the second load; [plot_monitor.py](plot_monitor.py) plots it (`outputs/reload.png`, gitignored).
+
+| | Load | Prompt (33 tokens) | Output |
+|---|---|---|---|
+| First load after the download, run 1 | 67 s | 2.2 tokens/s | 13.8 tokens/s |
+| Same load, run 2 | – | 29 of 33 tokens cached | 27.4 tokens/s |
+| Second load (after `ollama stop`), run 1 | 20 s | 33.8 tokens/s | 30.4 tokens/s |
+| Same load, run 2 | – | 29 of 33 cached | 30.1 tokens/s |
+
+The video's 8 GB cards with 32 GB of RAM: 31–35 tokens/s with llama.cpp out of the box. 30 tokens/s here matches.
+
+What the monitor showed:
+- **Load:** about 25 GB read from disk at about 2 GB/s; RAM "in use" from 12 to 25 GB and free RAM to 0; 12.4 GB of that RAM shows as shared GPU memory (reserved so the GPU can reach it). The weights are read into RAM at load, not on first use, which is why RAM didn't change after the first prompt.
+- **Generation:** no disk reads; CPU about 76% busy, GPU about 35%. The CPU's 74% of the layers sets the speed; the GPU waits.
+- **The slow first run** (13.8 tokens/s, 2.2 for the prompt) did not come back after a reload, so its cause is unknown. Claude's first explanation (weights read from disk on first use) was wrong; one unconfirmed guess is Windows Defender scanning the freshly downloaded 36 GB file.
+
+Why a model three times the GPU's size runs at this speed: Ollama splits whole layers (static, like sharding), and the CPU computes its layers from RAM. The video's faster setups (60–100 tokens/s) keep attention and the most used experts on the GPU instead, and the needed expert was there 9 times in 10.
+
+Optional, not planned: llama.cpp directly with the experts placed by use, to see how much of the video's gain this PC gets.
