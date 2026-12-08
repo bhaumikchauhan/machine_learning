@@ -154,7 +154,8 @@ The video's 8 GB cards with 32 GB of RAM: 31–35 tokens/s with llama.cpp out of
 
 What the monitor showed:
 - **Load:** about 25 GB read from disk at about 2 GB/s; RAM "in use" from 12 to 25 GB and free RAM to 0; 12.4 GB of that RAM shows as shared GPU memory (reserved so the GPU can reach it). The weights are read into RAM at load, not on first use, which is why RAM didn't change after the first prompt.
-- **Generation:** no disk reads; CPU about 76% busy, GPU about 35%. The CPU's 74% of the layers sets the speed; the GPU waits.
+- **Where the 33.6 GB file went:** about 10 GB of weights on the GPU and 13.5 GB in RAM (RAM "in use" was 11.7 GB before the load: Windows and programs). The other ~10 GB is most likely the n-gram table (`ollama show`: 56.4B parameters, against 35B in the name). It's only looked up, a few rows per token, so it stays on disk and is read on demand: 3–5 MB/s during generation, about 100–170 KB per token at 30 tokens/s, and "cached" RAM rose from 3.5 to 6.5 GB. Consistent with the data, not confirmed.
+- **Generation:** almost no disk reads (the n-gram lookups above); CPU about 76% busy, GPU about 35%. The CPU's 74% of the layers sets the speed; the GPU waits.
 - **The slow first run** (13.8 tokens/s, 2.2 for the prompt) did not come back after a reload, so its cause is unknown. Claude's first explanation (weights read from disk on first use) was wrong; one unconfirmed guess is Windows Defender scanning the freshly downloaded 36 GB file.
 
 Why a model three times the GPU's size runs at this speed: Ollama splits whole layers (static, like sharding), and the CPU computes its layers from RAM. The video's faster setups (60–100 tokens/s) keep attention and the most used experts on the GPU instead, and the needed expert was there 9 times in 10.
