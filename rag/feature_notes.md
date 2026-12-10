@@ -31,4 +31,10 @@ Chosen: **Haiku drafts, I rewrite each question** (rephrase, synonyms), so the w
 
 **Minimum section length: 100 words** for a section to get a question: enough content for a specific question. 218 of 270 sections qualify, at least 5 in every file; the 52 shorter ones (3,170 words) stay in the corpus and still compete in search.
 
+**Two-section pairs from concepts.md's tags.** Each concepts.md entry ends with a problem tag (*HP: …*, *DT: …*), a written link from a concept to the problem where it came up. A pair is the concepts.md section holding a tagged entry plus the section of that problem's notes where it came up, found by reading. Not by embedding similarity: pairs chosen because a model puts them close would favour vector search, as copied wording favours BM25, and the closest pairs are often near-duplicates that don't need both sides. 10 pairs, spread across tags; RL and HF are skipped (not in the corpus), and API mostly points to credit-api/README.md, also not in the corpus.
+
+**Number questions from sections that state a result** (159 of 218 have a 0.xxx score or a percentage), picked with the same floor-then-proportional spread.
+
+**A question can have several right sections.** Numbers and decisions are repeated (Titanic's Kaggle score is in its feature_notes, the roadmap and concepts.md). After drafting, the answer's number is searched in every section and each match, checked by reading, is added; while rewriting, any other section that also answers the question is added. Retrieval counts as a hit if it returns any of them.
+
 Rules: every rewrite is done before any search runs on the questions (rewriting after seeing misses would tune the set to the method), and after each rewrite the answer and the right section are checked again.
