@@ -192,3 +192,26 @@ Arose in the Disaster Tweets transformer, step 5a: is a fold's loss of −0.011 
 1. Draw 100,000 pairs of runs with seed sd 0.0018; the sd of their difference should come out near 0.0025.
 2. A change with a true gain of +0.008 per fold: how often does it win all 5 folds at seed sd 0.003, and at 0.006? (Step 2 of the transformer plan: about 89% and 38%.)
 3. A change with no real gain: how often does it pass the keep rule by luck? (About 1 in 32 for 5 of 5 wins, less with the 0.008 bar.)
+
+## Finding names in documents (discussion, 2026-12-11)
+
+Not a project: a discussion to come back to. The problem: 10,000 articles and a list of names; is each name in each article? Names appear as nicknames, full names, first or last name only, with typos, and with titles (Dr., Sir).
+
+**The approaches:**
+- **BM25 alone** misses typos and nicknames. Its precision isn't guaranteed either: a bare "Kumar" matches every Kumar.
+- **Lucene** is the library under Elasticsearch, OpenSearch and Solr, and its default scoring is BM25. What it adds here are text tools: fuzzy queries (edit distance 1–2) for typos, phonetic filters for sound-alikes, synonym lists for nicknames, and analysers that strip titles.
+- **Embeddings with a cross-encoder** are overkill, and worse: names carry little meaning, so "John Smith" and "John Brown" sit close together.
+- **NER + fuzzy matching**, the usual approach. This is a matching problem (yes or no per name and article), not a ranking one:
+  1. NER finds the PERSON mentions.
+  2. Normalise them: strip titles, lowercase, expand nicknames.
+  3. Fuzzy-match against the list (Jaro-Winkler, edit distance, with a threshold).
+  4. Link short mentions to full ones in the same article ("Kumar" after "Ravi Kumar").
+
+  NER's recall caps the whole system's recall.
+- **An LLM with a schema** (persons, locations, …) also works, but it may "fix" a typo and hides where the name was.
+
+**How an NER model works:** token classification. Text is labelled per token in the BIO scheme (B-PER, I-PER, O), and the standard dataset is CoNLL-2003.
+- **The model:** a transformer fine-tuned with one small linear layer applied to **every** token's vector. Disaster Tweets used only the first token's vector (`<s>`) for one label per tweet. In Hugging Face this is `AutoModelForTokenClassification`, for example `dslim/bert-base-NER`.
+- **Optional CRF on top:** learned scores for moving from one label to the next (O → I-PER scores low), with the best whole sequence picked by Viterbi. Start without it, and add it only if invalid sequences show up in the errors.
+
+**To learn it:** Hugging Face LLM Course, chapter 7 ("Token classification"); spaCy's NER (`en_core_web_sm`, `en_core_web_trf`); RapidFuzz for fuzzy string matching.
