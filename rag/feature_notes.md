@@ -27,4 +27,6 @@ Options: I write the questions (slow, my own words), Haiku drafts them from sect
 
 Chosen: **Haiku drafts, I rewrite each question** (rephrase, synonyms), so the wording is how I'd really ask and BM25 gets no built-in advantage. Spec: 60 questions; 45 answerable (30 from one section, 10 combining two sections from different notes, 5 asking for a number) and 15 unanswerable (near miss, outside knowledge, false premise). Each row: question, expected answer, right section (`notes.py` id: file > heading path), kind.
 
+**Spread across files: a floor, then proportional.** About 2 answerable questions per file (14 files, 28 questions), the rest in proportion to each file's words. Proportional alone would let the big files (house-prices 48 sections, gpt learning_notes 43) decide most of the score, so it would measure the app on a few files; equal numbers per file would over-weight thin files (disaster-tweets/plan.md, 1,310 words, against concepts.md, 20,000). The floor checks every file, and bigger files still count more, as they would in real use.
+
 Rules: every rewrite is done before any search runs on the questions (rewriting after seeing misses would tune the set to the method), and after each rewrite the answer and the right section are checked again.
