@@ -20,3 +20,11 @@ Left out:
 - **prompting/document.md:** a frozen copy of concepts.md's lessons (prompting lesson 8). Two near-identical chunks would split retrieval between them.
 
 Consequence: the whole corpus fits in Haiku's context window, so "everything in the prompt, cached" is a real baseline. Retrieval has to beat it on cost, speed or accuracy.
+
+## 3. The evaluation set: drafted by Haiku, rewritten by me (2026-12-10)
+
+Options: I write the questions (slow, my own words), Haiku drafts them from sections (fast, but it reuses each section's wording, which favours keyword search), or Claude Code writes them in the chat (no API cost, but it would then know the test questions).
+
+Chosen: **Haiku drafts, I rewrite each question** (rephrase, synonyms), so the wording is how I'd really ask and BM25 gets no built-in advantage. Spec: 60 questions; 45 answerable (30 from one section, 10 combining two sections from different notes, 5 asking for a number) and 15 unanswerable (near miss, outside knowledge, false premise). Each row: question, expected answer, right section (`notes.py` id: file > heading path), kind.
+
+Rules: every rewrite is done before any search runs on the questions (rewriting after seeing misses would tune the set to the method), and after each rewrite the answer and the right section are checked again.
