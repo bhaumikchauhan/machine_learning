@@ -29,4 +29,6 @@ Chosen: **Haiku drafts, I rewrite each question** (rephrase, synonyms), so the w
 
 **Spread across files: a floor, then proportional.** About 2 answerable questions per file (14 files, 28 questions), the rest in proportion to each file's words. Proportional alone would let the big files (house-prices 48 sections, gpt learning_notes 43) decide most of the score, so it would measure the app on a few files; equal numbers per file would over-weight thin files (disaster-tweets/plan.md, 1,310 words, against concepts.md, 20,000). The floor checks every file, and bigger files still count more, as they would in real use.
 
+**Minimum section length: 100 words** for a section to get a question: enough content for a specific question. 218 of 270 sections qualify, at least 5 in every file; the 52 shorter ones (3,170 words) stay in the corpus and still compete in search.
+
 Rules: every rewrite is done before any search runs on the questions (rewriting after seeing misses would tune the set to the method), and after each rewrite the answer and the right section are checked again.
