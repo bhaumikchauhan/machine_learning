@@ -37,4 +37,6 @@ Chosen: **Haiku drafts, I rewrite each question** (rephrase, synonyms), so the w
 
 **A question can have several right sections.** Numbers and decisions are repeated (Titanic's Kaggle score is in its feature_notes, the roadmap and concepts.md). After drafting, the answer's number is searched in every section and each match, checked by reading, is added; while rewriting, any other section that also answers the question is added. Retrieval counts as a hit if it returns any of them.
 
+**Closed-book check (added 2026-12-11).** Each answerable draft is also sent to Haiku without any section, and a judge compares that answer with the expected one. A question answered correctly from memory tests memory, not retrieval, so it's rewritten to need the notes or dropped. Why: the plumbing test's first draft broke the common-knowledge rule despite the prompt ("Which project taught me GPT from scratch, and what dataset?" — Karpathy's video and Tiny Shakespeare are well known); generators follow such rules only partly. The unanswerable kinds are skipped: outside-knowledge questions are meant to be answerable from memory.
+
 Rules: every rewrite is done before any search runs on the questions (rewriting after seeing misses would tune the set to the method), and after each rewrite the answer and the right section are checked again.
