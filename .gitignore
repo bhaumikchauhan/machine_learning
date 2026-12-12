@@ -72,3 +72,4 @@ prompting/ollama_output.txt
 
 # RAG: question history extracted from local Claude Code transcripts (may quote tweets, paths)
 rag/history/
+rag/data/
