@@ -62,3 +62,7 @@ The expected answers are sentences (median 24 words), so word overlap can't scor
 **Temperature 0:** any T above 0 can still pick a less likely token where the judge writes the verdict, so the same answer could be "correct" in one run and "wrong" in the next, and that flip would look like an effect of the retriever in a paired comparison.
 
 **Thinking on**, to be safe: the `reason` field (written before the verdict) already makes it reason, but thinking may still improve accuracy, at the cost of time. Estimate: 300–800 thinking tokens at ~30 tok/s is 10–27 s a verdict, so 100 take 17–45 minutes. Measured on a few verdicts first; if it is far over the 10-minute budget, the judge changes (Haiku, checked once against Opus), not the thinking or the number of questions.
+
+## 8. Baselines: the floor and the ceiling (2026-12-12)
+
+The whole corpus in the prompt (planned for the notes) doesn't fit: 40,181 × ~210 words ≈ 8.4M words, about 11M tokens, ~11 times a 1M context. More retrieved passages (k = 300) can't replace it: they still come from a retriever, so a miss can't be told apart from a weak answer. The ceiling instead: Haiku gets each question's **right passages** (`relevant_passage_ids`; median 6, at most 157, about 33,000 words), i.e. perfect retrieval. The floor: no passages, Haiku's memory only. A retriever is judged by where it lands between them.

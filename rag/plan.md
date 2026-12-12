@@ -12,7 +12,7 @@ Habits carried over from the prompting course: an evaluation set first, a keep r
 | 4 | The evaluation set: questions, the note section each one is answered from, answerable and unanswerable; a dev / test split | User | | ⏸ Shelved 2026-12-12: prompts for single, number, two written and plumbing-tested; near_miss in progress; outside_knowledge, false_premise not started. Moved to a public dataset that comes with questions (see feature_notes) |
 | 4b | The dataset instead: [enelpol/rag-mini-bioasq](https://huggingface.co/datasets/enelpol/rag-mini-bioasq) (CC BY 2.5), in `data/` (gitignored). 40,181 PubMed passages (median 204 words); 4,012 train questions (used as dev) and 707 test (unopened until step 12); each with an answer and its right passage ids (median 6, up to 157); all answerable | User decides | – | ✅ 2026-12-12 |
 | 5 | The metrics: retrieval (does the right section come back: recall@k, MRR) and answers (correct, grounded, declined when it should) | User decides | | |
-| 6 | Baselines: no retrieval (the model's memory only); the whole corpus in the prompt, cached | User | | |
+| 6 | Baselines: no retrieval (the model's memory only: the floor); the right passages from `relevant_passage_ids` (perfect retrieval: the ceiling). The whole corpus (~8.4M words, ~11M tokens) doesn't fit | User | | |
 | 7 | The keep rule, before any retrieval change is compared | User | – | |
 | 8 | Chunking | User decides | | |
 | 9 | Keyword search (BM25) | | | |
