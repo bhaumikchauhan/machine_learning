@@ -60,3 +60,5 @@ Most questions have several right passages (median 6, up to 157), and one is oft
 The expected answers are sentences (median 24 words), so word overlap can't score them ("It targets IL-17A" is right but shares almost no words). An LLM judges whether the answer says the same as the expected one. Chosen over Haiku (might favour its own phrasing) and Sonnet/Opus (cost): free, a different model family; about 100 verdicts in 10 minutes is enough, the rest run overnight.
 
 **Temperature 0:** any T above 0 can still pick a less likely token where the judge writes the verdict, so the same answer could be "correct" in one run and "wrong" in the next, and that flip would look like an effect of the retriever in a paired comparison.
+
+**Thinking on**, to be safe: the `reason` field (written before the verdict) already makes it reason, but thinking may still improve accuracy, at the cost of time. Estimate: 300–800 thinking tokens at ~30 tok/s is 10–27 s a verdict, so 100 take 17–45 minutes. Measured on a few verdicts first; if it is far over the 10-minute budget, the judge changes (Haiku, checked once against Opus), not the thinking or the number of questions.
