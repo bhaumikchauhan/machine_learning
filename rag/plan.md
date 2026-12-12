@@ -9,7 +9,7 @@ Habits carried over from the prompting course: an evaluation set first, a keep r
 | 1 | Branch, folder, venv | Claude | – | ✅ `rag/`, Python 3.11 |
 | 2 | The answering model | User decides | – | ✅ Haiku 5.5 |
 | 3 | The corpus | User decides | – | ✅ concepts, problem notes, plans: about 85,000 words |
-| 4 | The evaluation set: questions, the note section each one is answered from, answerable and unanswerable; a dev / test split | User | | |
+| 4 | The evaluation set: questions, the note section each one is answered from, answerable and unanswerable; a dev / test split | User | | ⏸ Shelved 2026-12-12: prompts for single, number, two written and plumbing-tested; near_miss in progress; outside_knowledge, false_premise not started. Moved to a public dataset that comes with questions (see feature_notes) |
 | 5 | The metrics: retrieval (does the right section come back: recall@k, MRR) and answers (correct, grounded, declined when it should) | User decides | | |
 | 6 | Baselines: no retrieval (the model's memory only); the whole corpus in the prompt, cached | User | | |
 | 7 | The keep rule, before any retrieval change is compared | User | – | |

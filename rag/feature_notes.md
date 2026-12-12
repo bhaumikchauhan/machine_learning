@@ -40,3 +40,7 @@ Chosen: **Haiku drafts, I rewrite each question** (rephrase, synonyms), so the w
 **Closed-book check (added 2026-12-11).** Each answerable draft is also sent to Haiku without any section, and a judge compares that answer with the expected one. A question answered correctly from memory tests memory, not retrieval, so it's rewritten to need the notes or dropped. Why: the plumbing test's first draft broke the common-knowledge rule despite the prompt ("Which project taught me GPT from scratch, and what dataset?" — Karpathy's video and Tiny Shakespeare are well known); generators follow such rules only partly. The unanswerable kinds are skipped: outside-knowledge questions are meant to be answerable from memory.
 
 Rules: every rewrite is done before any search runs on the questions (rewriting after seeing misses would tune the set to the method), and after each rewrite the answer and the right section are checked again.
+
+## 4. Shelved: the evaluation set over my notes (2026-12-12)
+
+Writing the drafting prompts turned into a prompting exercise, not RAG practice: each kind needed several rounds (a `two` question answerable from one section; a near-miss answer claiming what "the notes only list" from one section, when 35 sections report leftovers). The work is kept in `01_questions.ipynb` (single, number, two done and plumbing-tested; step 5a checks quotes word for word). RAG continues on a public dataset that comes with questions, answers and the right passages; the notes corpus can come back later as a second test.
