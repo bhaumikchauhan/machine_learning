@@ -44,3 +44,13 @@ Rules: every rewrite is done before any search runs on the questions (rewriting 
 ## 4. Shelved: the evaluation set over my notes (2026-12-12)
 
 Writing the drafting prompts turned into a prompting exercise, not RAG practice: each kind needed several rounds (a `two` question answerable from one section; a near-miss answer claiming what "the notes only list" from one section, when 35 sections report leftovers). The work is kept in `01_questions.ipynb` (single, number, two done and plumbing-tested; step 5a checks quotes word for word). RAG continues on a public dataset that comes with questions, answers and the right passages; the notes corpus can come back later as a second test.
+
+## 5. The dataset: rag-mini-bioasq, the enelpol copy (2026-12-12)
+
+Chosen over BEIR SciFact (no written answers) and rag-mini-wikipedia (no right-passage ids): it has questions, answers and right passages, so both retrieval and answers can be scored. The enelpol copy has the empty passages removed and a fixed split; train (4,012) is the dev set, test (707) stays unopened until the end.
+
+## 6. Retrieval metric: MRR@10 (2026-12-12)
+
+Most questions have several right passages (median 6, up to 157), and one is often enough: the Secukinumab question has 27, and at least 7 say the whole answer on their own. Recall@k would punish questions with many right passages (5/157 at best for k = 5), so the main metric is **MRR@10**: 1 / rank of the first right passage in the top 10, 0 if none.
+
+**k = 10:** 20 passages (~4,000 words) is too many when a few can answer and some returned passages will be irrelevant; cost is not the concern. Many questions at 0 would point to a problem with the retriever or the passages.
