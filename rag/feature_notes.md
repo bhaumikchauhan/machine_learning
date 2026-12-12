@@ -54,3 +54,9 @@ Chosen over BEIR SciFact (no written answers) and rag-mini-wikipedia (no right-p
 Most questions have several right passages (median 6, up to 157), and one is often enough: the Secukinumab question has 27, and at least 7 say the whole answer on their own. Recall@k would punish questions with many right passages (5/157 at best for k = 5), so the main metric is **MRR@10**: 1 / rank of the first right passage in the top 10, 0 if none.
 
 **k = 10:** 20 passages (~4,000 words) is too many when a few can answer and some returned passages will be irrelevant; cost is not the concern. Many questions at 0 would point to a problem with the retriever or the passages.
+
+## 7. Answer judge: Qwen4 35B-A3B on my PC, temperature 0 (2026-12-12)
+
+The expected answers are sentences (median 24 words), so word overlap can't score them ("It targets IL-17A" is right but shares almost no words). An LLM judges whether the answer says the same as the expected one. Chosen over Haiku (might favour its own phrasing) and Sonnet/Opus (cost): free, a different model family; about 100 verdicts in 10 minutes is enough, the rest run overnight.
+
+**Temperature 0:** any T above 0 can still pick a less likely token where the judge writes the verdict, so the same answer could be "correct" in one run and "wrong" in the next, and that flip would look like an effect of the retriever in a paired comparison.
