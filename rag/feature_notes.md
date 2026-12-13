@@ -82,3 +82,7 @@ A prompt that says "answer from the passages, else say they don't have it" would
 ## 11. Haiku answers, Claude Code judges (confirmed for BioASQ, 2026-12-13)
 
 Claude Code (Opus) as the answering model was considered: no per-question bill, but about 20,000 calls for five full runs would hit the plan's usage limits. The deciding reason: Opus knows far more biomedicine, which raises the floor (memory only) towards the ceiling (right passages) and leaves retrievers little room to show a difference in the answer scores; it would also grade its own writing. Haiku stays (about $6 for floor, ceiling and three retrievers on all 4,012 dev questions; the right passages average 1,910 words per question, close to k = 10 at ~2,100).
+
+## 12. Yes/no questions scored separately (2026-12-13)
+
+706 dev questions (18%) have an expected answer starting with "Yes" or "No", and 531 of them (75%) are "Yes": always saying "Yes" gets 3 in 4 right without knowing anything. Not rebalanced by adding "No" questions (that would break decision 9: the 100 stand for the 4,012). Instead the verdicts are reported in two groups, yes/no (13 of the 100, 10 "Yes") and the rest (87), with always-"Yes" as a reference line and the number of times Haiku said "Yes".
