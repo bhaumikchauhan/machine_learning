@@ -70,3 +70,7 @@ The whole corpus in the prompt (planned for the notes) doesn't fit: 40,181 × ~2
 ## 9. The first 100 dev questions: stratified by number of right passages (2026-12-13)
 
 The 100 should stand for the 4,012: a mix in the same proportions. Not picked for least overlap between right passages: 1,214 questions share a right passage with another, and they have more right passages (median 9, against 5), so avoiding overlap would favour questions that are harder to hit in the top 10 and pull MRR down. Stratified by number of right passages (the count that drives MRR), with a fixed seed; the 100 ids are saved in `data/` so every run uses the same list.
+
+## 10. One answer prompt with two cases (2026-12-13)
+
+A prompt that says "answer from the passages, else say they don't have it" would make the floor (no passages) decline every question and score 0, measuring the instruction instead of Haiku's memory. One system prompt for every run, so only the passages differ between floor, ceiling and retrievers: no passages given, answer from memory; passages given, answer only from them, and if they don't contain the answer, say "The passages don't have information about …" (not memory, which would hide a weak retriever's misses).
