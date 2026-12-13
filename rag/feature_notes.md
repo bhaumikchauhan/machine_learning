@@ -66,3 +66,7 @@ The expected answers are sentences (median 24 words), so word overlap can't scor
 ## 8. Baselines: the floor and the ceiling (2026-12-12)
 
 The whole corpus in the prompt (planned for the notes) doesn't fit: 40,181 × ~210 words ≈ 8.4M words, about 11M tokens, ~11 times a 1M context. More retrieved passages (k = 300) can't replace it: they still come from a retriever, so a miss can't be told apart from a weak answer. The ceiling instead: Haiku gets each question's **right passages** (`relevant_passage_ids`; median 6, at most 157, about 33,000 words), i.e. perfect retrieval. The floor: no passages, Haiku's memory only. A retriever is judged by where it lands between them.
+
+## 9. The first 100 dev questions: stratified by number of right passages (2026-12-13)
+
+The 100 should stand for the 4,012: a mix in the same proportions. Not picked for least overlap between right passages: 1,214 questions share a right passage with another, and they have more right passages (median 9, against 5), so avoiding overlap would favour questions that are harder to hit in the top 10 and pull MRR down. Stratified by number of right passages (the count that drives MRR), with a fixed seed; the 100 ids are saved in `data/` so every run uses the same list.
