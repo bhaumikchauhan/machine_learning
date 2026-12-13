@@ -86,3 +86,9 @@ Claude Code (Opus) as the answering model was considered: no per-question bill, 
 ## 12. Yes/no questions scored separately (2026-12-13)
 
 706 dev questions (18%) have an expected answer starting with "Yes" or "No", and 531 of them (75%) are "Yes": always saying "Yes" gets 3 in 4 right without knowing anything. Not rebalanced by adding "No" questions (that would break decision 9: the 100 stand for the 4,012). Instead the verdicts are reported in two groups, yes/no (13 of the 100, 10 "Yes") and the rest (87), with always-"Yes" as a reference line and the number of times Haiku said "Yes".
+
+## 13. The judge's verdicts, and completeness over length (2026-12-13)
+
+Correctness is judged against the reference answer only; whether an answer came from the passages (grounding) is a separate question the judge can't see. **Correct:** says what the reference says; extra claims the reference doesn't mention are ignored (they can't be checked), unless they contradict it. **Partly:** right as far as it goes, but missing parts of the reference (e.g. some items of a list). **Wrong:** contradicts the reference or misses its point. **Declined:** "I don't have enough knowledge…" or "The passages do not contain information about…".
+
+10% of reference answers are 79+ words (summaries, lists), longer than the 20–30-word guidance. Fixed in the answer prompt, not the judge: the answer has to be complete, and the judge can't call an incomplete answer correct because the model was asked to be short.
