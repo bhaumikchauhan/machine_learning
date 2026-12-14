@@ -106,3 +106,7 @@ Correctness is judged against the reference answer only; whether an answer came 
 | Ceiling (right passages) | 13 / 0 / 0 / 0 | 71 / 9 / 2 / 5 |
 
 On the open questions the right passages add 27 correct answers, far above the judge's noise (about 1.4 verdicts in 100). No question correct in the floor got worse in the ceiling; 15 of the floor's 17 declines became correct. The ceiling still declined 5 questions despite having the right passages, 4 of them questions with a single right passage. Prediction (ceiling): hardly any partly, wrong or declined; 16 of 87 weren't correct.
+
+**Judge noise with the current prompt, 2026-12-14** (after the "not reported" rule; 6 fresh passes): 94 of 100 questions unanimous; 10 of 600 verdicts (1.7%) flip; declined never moved (21 in every pass). Expected difference between two single runs: about 2.2 verdicts in 100 (sum over the 6 unstable questions of the chance two passes disagree). The 6 non-rule moves in the 5b re-judging (3 on the floor, 3 on the ceiling) fit that; two of them (1100, 2055) are among the unstable questions. The first check (old prompt, `judge_noise_v1.csv`) gave 1.0% and about 1.4 in 100.
+
+**Floor and ceiling, re-judged with the current prompt:** other questions (87) 46 → 71 correct (+25); yes/no (13) 7 → 11 correct (2 partly). Question 107 moved from declined to correct, as the rule intended.
