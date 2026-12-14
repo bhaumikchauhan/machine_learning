@@ -4,6 +4,8 @@
   ~/.claude/CLAUDE.md still is).
 - No tools, no saved session; the reply must follow a JSON schema (`--json-schema`).
 - Not `--bare`: that mode accepts only ANTHROPIC_API_KEY, so it would bill the API instead of the plan.
+- ANTHROPIC_API_KEY is removed from its environment for the same reason (found 2026-12-14: the floor's
+  100 verdicts cost about $1.50 in API credits while Haiku's answers cost $0.007).
 - The CLI isn't on PATH here; the copy bundled with the VS Code extension is used (newest version).
 """
 import glob
@@ -39,8 +41,11 @@ def ask_claude(prompt, schema, system="", model="claude-opus-5-5", timeout=300):
                "--no-session-persistence", "--json-schema", json.dumps(schema), "--model", model]
     if system:
         command += ["--append-system-prompt", system]
+    # Without ANTHROPIC_API_KEY, so claude -p uses the Claude Code plan login. With the key in its environment
+    # (inherited from this process, which needs it for Haiku), print mode bills the API instead.
+    environment = {name: value for name, value in os.environ.items() if name != "ANTHROPIC_API_KEY"}
     done = subprocess.run(command, cwd=EMPTY_FOLDER, capture_output=True, text=True,
-                          encoding="utf-8", timeout=timeout)
+                          encoding="utf-8", timeout=timeout, env=environment)
     result = json.loads(done.stdout)
     if result.get("is_error") or "structured_output" not in result:
         raise RuntimeError(f"claude -p failed: {result.get('subtype')} {result.get('result', '')[:300]}")
