@@ -118,3 +118,7 @@ BM25, TF-IDF and embedding retrievers return the same ranking on every run, so M
 ## 16. The keep rule (2026-12-14, written before any retriever's MRR was seen)
 
 10 folds over the 4,012 dev questions, stratified by number of right passages (bins 1, 2–5, 6–20, 21+; seed 42; saved in `folds.csv`), so a few lucky questions can't carry a change. A change is kept only if its mean MRR@10 is at least 5% higher than the current retriever's (relative: 0.40 → 0.42) **and** it wins at least 9 of the 10 folds. The first retriever (BM25) becomes the current one. The answer verdicts on the 100 are reported, not part of the rule.
+
+## 17. No chunking, for now (2026-12-14)
+
+The passages are PubMed abstracts, already short: median 204 words, 91% at most 300, 2.7% over 380, 0.8% over 500, 46 over 1,000. Each passage stays one unit; MRR is scored on passage ids, which chunking would complicate. To revisit at semantic search: embedding models have an input limit (often 256 or 512 tokens), and text past it is cut off without an error.
