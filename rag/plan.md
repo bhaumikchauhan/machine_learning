@@ -13,7 +13,7 @@ Habits carried over from the prompting course: an evaluation set first, a keep r
 | 4b | The dataset instead: [enelpol/rag-mini-bioasq](https://huggingface.co/datasets/enelpol/rag-mini-bioasq) (CC BY 2.5), in `data/` (gitignored). 40,181 PubMed passages (median 204 words); 4,012 train questions (used as dev) and 707 test (unopened until step 12); each with an answer and its right passage ids (median 6, up to 157); all answerable | User decides | – | ✅ 2026-12-12 |
 | 5 | The metrics: retrieval (does the right section come back: recall@k, MRR) and answers (correct, grounded, declined when it should) | User decides | | |
 | 6 | Baselines: no retrieval (the model's memory only: the floor); the right passages from `relevant_passage_ids` (perfect retrieval: the ceiling). The whole corpus (~8.4M words, ~11M tokens) doesn't fit | User | Ceiling: hardly any partly, wrong or declined | ✅ 2026-12-14, 100 dev questions. Open questions (87): floor 46 correct, ceiling 71 (+25); yes/no (13): 7 → 11, always-Yes 10. Judge noise ~2.2 verdicts in 100 between two runs (current judge prompt) |
-| 7 | The keep rule, before any retrieval change is compared | User | – | |
+| 7 | The keep rule, before any retrieval change is compared | User | – | ✅ 2026-12-14: on 10 folds stratified by number of right passages (`folds.csv`), all 4,012 dev questions: mean MRR@10 at least 5% higher (relative) **and** at least 9 of 10 folds won |
 | 8 | Chunking | User decides | | |
 | 9 | Keyword search (BM25) | | | |
 | 10 | Semantic search (an embedding model) | | | |

@@ -114,3 +114,7 @@ On the open questions the right passages add 27 correct answers, far above the j
 ## 15. The keep rule rests on MRR@10, over all 4,012 dev questions (2026-12-14)
 
 BM25, TF-IDF and embedding retrievers return the same ranking on every run, so MRR@10 has no run-to-run noise, unlike the judge (about 2.2 verdicts in 100). MRR needs no Haiku and no judge, so it costs nothing and is computed on all 4,012 dev questions (the test file stays unopened). The answer verdicts on the 100 are a check that better retrieval also gives better answers.
+
+## 16. The keep rule (2026-12-14, written before any retriever's MRR was seen)
+
+10 folds over the 4,012 dev questions, stratified by number of right passages (bins 1, 2–5, 6–20, 21+; seed 42; saved in `folds.csv`), so a few lucky questions can't carry a change. A change is kept only if its mean MRR@10 is at least 5% higher than the current retriever's (relative: 0.40 → 0.42) **and** it wins at least 9 of the 10 folds. The first retriever (BM25) becomes the current one. The answer verdicts on the 100 are reported, not part of the rule.
