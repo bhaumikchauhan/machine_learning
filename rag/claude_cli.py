@@ -1,7 +1,7 @@
 """The answer judge through Claude Code's print mode (`claude -p`): one call per verdict, each a fresh session.
 
-- Runs from an empty folder, so this repo's CLAUDE.md and project memory aren't loaded (the global
-  ~/.claude/CLAUDE.md still is).
+- Runs from an empty folder with --safe-mode: no CLAUDE.md (this repo's or the global one), memory, skills,
+  plugins or hooks, so the judge sees only its own prompt (2,668 input tokens in a test, against 4,298 without).
 - No tools, no saved session; the reply must follow a JSON schema (`--json-schema`).
 - Not `--bare`: that mode accepts only ANTHROPIC_API_KEY, so it would bill the API instead of the plan.
 - ANTHROPIC_API_KEY is removed from its environment for the same reason (found 2026-12-14: the floor's
@@ -38,7 +38,7 @@ def ask_claude(prompt, schema, system="", model="claude-opus-5-5", timeout=300):
     """One verdict. The model is pinned so a Claude Code default change can't switch the judge mid-project."""
     os.makedirs(EMPTY_FOLDER, exist_ok=True)
     command = [claude_exe(), "-p", prompt, "--output-format", "json", "--tools", "",
-               "--no-session-persistence", "--json-schema", json.dumps(schema), "--model", model]
+               "--no-session-persistence", "--safe-mode", "--json-schema", json.dumps(schema), "--model", model]
     if system:
         command += ["--append-system-prompt", system]
     # Without ANTHROPIC_API_KEY, so claude -p uses the Claude Code plan login. With the key in its environment
