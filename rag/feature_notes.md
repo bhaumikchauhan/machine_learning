@@ -96,3 +96,13 @@ Correctness is judged against the reference answer only; whether an answer came 
 **Judge setup, 2026-12-14:** `claude -p` runs without `ANTHROPIC_API_KEY` in its environment (with it, print mode billed the API: the floor's 100 verdicts cost about $1.50 in credits) and with `--safe-mode` (no CLAUDE.md, memory, skills or hooks: the global CLAUDE.md's mentoring instructions have no place in a judge; 2,668 input tokens against 4,298). The earlier floor verdicts were judged without safe mode, so they aren't reused: the noise check runs 6 fresh passes over the fixed floor answers, all under the current setup.
 
 **Judge noise, measured 2026-12-14** (6 passes over the fixed floor answers, each verdict a fresh `--safe-mode` session, 3 minutes a pass): 96 of 100 questions got the same verdict in all 6 passes; 6 of 600 verdicts (1.0%) differ from their question's most common verdict. Declined never moved (21 in every pass). The 4 unstable questions: 3 between partly and correct, 1 between partly and wrong. Between two single runs, about 1.4 verdicts in 100 are expected to differ from the judge alone (the sum over the 4 questions of the chance two passes disagree). Prediction before the run: declined and correct stable, flips mostly partly/wrong; correct moved too.
+
+## 14. Floor and ceiling on the 100 (2026-12-14)
+
+| | Yes/no (13): correct / partly / wrong / declined | Other (87) |
+|---|---|---|
+| Always "Yes" | 10 / – / 3 / – | – |
+| Floor (memory only) | 7 / 2 / 0 / 4 | 44 / 18 / 8 / 17 |
+| Ceiling (right passages) | 13 / 0 / 0 / 0 | 71 / 9 / 2 / 5 |
+
+On the open questions the right passages add 27 correct answers, far above the judge's noise (about 1.4 verdicts in 100). No question correct in the floor got worse in the ceiling; 15 of the floor's 17 declines became correct. The ceiling still declined 5 questions despite having the right passages, 4 of them questions with a single right passage. Prediction (ceiling): hardly any partly, wrong or declined; 16 of 87 weren't correct.
