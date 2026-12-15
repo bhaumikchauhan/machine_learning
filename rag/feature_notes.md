@@ -122,3 +122,7 @@ BM25, TF-IDF and embedding retrievers return the same ranking on every run, so M
 ## 17. No chunking, for now (2026-12-14)
 
 The passages are PubMed abstracts, already short: median 204 words, 91% at most 300, 2.7% over 380, 0.8% over 500, 46 over 1,000. Each passage stays one unit; MRR is scored on passage ids, which chunking would complicate. To revisit at semantic search: embedding models have an input limit (often 256 or 512 tokens), and text past it is cut off without an error.
+
+## 18. BM25, simple tokenization: the current retriever (2026-12-15)
+
+Mean MRR@10 **0.820** over the 4,012 dev questions; a right passage in the top 10 for 93.0%, first for 75.6%. By number of right passages: 1 → 0.671, 2–5 → 0.785, 6–20 → 0.881, 21+ → 0.950 (prediction: 21+ highest, 1 lowest, by chance of a right one landing in the top 10: right). Folds 0.795–0.842. Under the keep rule the next retriever needs a mean of at least 0.861 and 9 of 10 folds.
