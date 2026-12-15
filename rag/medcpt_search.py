@@ -78,3 +78,68 @@ def top_k(question_vectors, piece_vectors, owner, n_passages, k=10, batch_size=2
         passage_scores.scatter_reduce_(1, owner.expand(len(questions), -1), piece_scores, reduce="amax")
         results.append(passage_scores.topk(k, dim=1).indices.cpu().numpy())
     return np.vstack(results)
+
+
+# ---- Reranking with the MedCPT cross-encoder: reads the question and a passage together, one score per pair ----
+CROSS_MODEL = "ncbi/MedCPT-Cross-Encoder"
+CROSS_QUESTION_MAX = 64                                     # questions are at most 44 tokens here
+CROSS_PIECE = MAX_TOKENS - 3 - CROSS_QUESTION_MAX           # passage tokens per pair: [CLS] q [SEP] piece [SEP]
+CROSS_STRIDE = int(CROSS_PIECE * 0.8)                       # 20% overlap, as for the article encoder
+
+
+def _windows(ids, piece, stride):
+    """Overlapping windows covering all of `ids`; one window if it fits."""
+    if len(ids) <= piece:
+        return [ids]
+    windows = []
+    for start in range(0, len(ids), stride):
+        windows.append(ids[start:start + piece])
+        if start + piece >= len(ids):
+            break
+    return windows
+
+
+@torch.no_grad()
+def rerank(questions, candidates, passage_texts, k=10, batch_size=64, questions_per_chunk=100, log=print):
+    """Re-sort each question's candidate passages by the cross-encoder's score (a passage scores as its best
+    piece) and keep the top k. `questions`: texts; `candidates`: lists of passage ids, one per question;
+    `passage_texts`: a Series of passage texts indexed by passage id."""
+    import time
+    from transformers import AutoModelForSequenceClassification
+    tokenizer = AutoTokenizer.from_pretrained(CROSS_MODEL)
+    model = AutoModelForSequenceClassification.from_pretrained(CROSS_MODEL).to(DEVICE).eval()
+    needed = sorted({int(pid) for row in candidates for pid in row})
+    passage_tokens = dict(zip(needed, tokenizer([passage_texts[pid] for pid in needed], add_special_tokens=False)["input_ids"]))
+    question_tokens = tokenizer(list(questions), add_special_tokens=False, truncation=True,
+                                max_length=CROSS_QUESTION_MAX)["input_ids"]
+    reranked, start = [], time.time()
+    for chunk_start in range(0, len(question_tokens), questions_per_chunk):
+        chunk = range(chunk_start, min(chunk_start + questions_per_chunk, len(question_tokens)))
+        pairs, owners = [], []                               # owners: (question index, passage id)
+        for qi in chunk:
+            for pid in candidates[qi]:
+                for window in _windows(passage_tokens[int(pid)], CROSS_PIECE, CROSS_STRIDE):
+                    question = question_tokens[qi]          # [CLS] question [SEP] passage [SEP]; segments 0, then 1
+                    pairs.append(([tokenizer.cls_token_id] + question + [tokenizer.sep_token_id] + window
+                                  + [tokenizer.sep_token_id],
+                                  [0] * (len(question) + 2) + [1] * (len(window) + 1)))
+                    owners.append((qi, int(pid)))
+        scores = np.empty(len(pairs), dtype=np.float32)
+        order = np.argsort([len(ids) for ids, _ in pairs])
+        for batch_start in range(0, len(order), batch_size):
+            index = order[batch_start:batch_start + batch_size]
+            batch = tokenizer.pad({"input_ids": [pairs[i][0] for i in index],
+                                   "token_type_ids": [pairs[i][1] for i in index]}, return_tensors="pt").to(DEVICE)
+            with torch.autocast(DEVICE, dtype=torch.float16, enabled=DEVICE == "cuda"):
+                scores[index] = model(**batch).logits.squeeze(-1).float().cpu().numpy()
+        best = {}
+        for (qi, pid), value in zip(owners, scores):
+            best[(qi, pid)] = max(value, best.get((qi, pid), -np.inf))
+        for qi in chunk:
+            unique = list(dict.fromkeys(int(pid) for pid in candidates[qi]))
+            reranked.append(sorted(unique, key=lambda pid: best[(qi, pid)], reverse=True)[:k])
+        log(f"  {time.strftime('%H:%M:%S')}  {chunk.stop:,} of {len(question_tokens):,} questions reranked, "
+            f"{(time.time() - start) / 60:.1f} min")
+    del model
+    torch.cuda.empty_cache()
+    return reranked

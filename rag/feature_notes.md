@@ -158,3 +158,7 @@ BM25 and MedCPT fused by reciprocal rank fusion: each passage gets 1 / (60 + ran
 ## 24. Hybrid (RRF, defaults, 100 deep): rejected (2026-12-15)
 
 Mean MRR@10 0.841 → **0.864** (+2.7%), 9 of 10 folds won: passes the fold condition, fails the +5% gain, so rejected; BM25 (simple) stays the current retriever. Higher in every bin (1: 0.758 → 0.783; 2–5: 0.788 → 0.825); right passage in the top 10 96.9% (BM25 95.3%), first 80.0% (77.6%). Prediction before the run: no, equal weights can't tell which retriever to trust per question: right. The gain is consistent across folds but smaller than the rule asks; the threshold stays as written (changing it now would be decided by this result).
+
+## 25. Reranking: the RRF hybrid's top 50, with MedCPT's cross-encoder (2026-12-15)
+
+The cross-encoder reads question and passage together (one score per pair), so it only re-sorts a shortlist. Shortlist: the RRF hybrid's top 50 (chosen by the user): it holds a right passage for 99.2% of questions, against 98.2% for BM25's top 50 (top 10: 96.9% and 95.3%). Pairs are `[CLS] question [SEP] passage [SEP]` within 512 tokens: passages split into 445-token pieces with a 20% overlap, a passage scoring as its best piece. No tuning.
