@@ -144,3 +144,9 @@ NCBI's MedCPT, a query encoder and an article encoder trained on 255M query–ar
 **Input limits, in MedCPT's own tokens** (biomedical words split into pieces: "secukinumab" → sec, ##uki, ##n, ##umab; 1.34 tokens per word): passages median 277, 90% at most 422, **1,623 (4.0%) over the article encoder's 512**; questions median 13, max 44, none over the query encoder's 64.
 
 **Long passages are split, not cut (2026-12-15):** cutting the 1,623 passages over 512 tokens would drop their ends (often results and conclusions), which can't be verified as unneeded. Such passages are split into pieces of at most 512 tokens with a 20% overlap (about 100 tokens), so a sentence on a boundary is whole in at least one piece; each piece is embedded and the passage gets the highest similarity among its pieces. The other 96% stay one piece.
+
+## 22. MedCPT alone: rejected (2026-12-15)
+
+Mean MRR@10 0.841 (BM25) → **0.783** (−6.9%), 0 of 10 folds won: rejected. Right passage in the top 10: 94.1% (BM25 95.3%); first: 69.7% (BM25 77.6%). Lower in every bin (1: 0.758 → 0.646; 21+: 0.950 → 0.881). Embedding the 40,181 passages (42,323 pieces) took 4.1 minutes on the GPU. Fits the reasoning before the run: BioASQ questions name specific terms that appear word for word in the right passages, where exact matching is strong.
+
+**But the two miss different questions:** MedCPT finds 113 that BM25 misses (BM25 finds 163 that MedCPT misses; 69 both miss), and ranks the right passage higher on 517 questions (BM25 on 848). Taking the better of the two for each question would give 0.909, above the 0.883 the keep rule needs: an upper bound for combining them (plan step 11), not a result.
