@@ -560,6 +560,32 @@ All three are inference tools. Training still runs with PyTorch directly (or a f
 
 **Nearest-neighbour search always returns k.** Search ranks chunks against each other and has no idea of "too far": it always returns the top k, relevant or not. Guards: a minimum similarity (cheap, but the cutoff is per embedding model and must be measured on labelled questions, answerable and not) and a prompt that allows "I don't know" (PR lesson 8). *RAGC.*
 
+## Retrieval and RAG
+
+**MRR@k (mean reciprocal rank).** For each question, 1 / rank of the first right passage in the top k, 0 if none; averaged. One right passage is often enough to answer, so it rewards finding one early, not finding all; recall@k would punish questions with many right passages (5 of 157 at best for k = 5). No model or judge involved, so it has no run-to-run noise and costs nothing: compute it on every question. *RAG: Secukinumab question with 27 right passages, at least 7 holding the whole answer.*
+
+**Floor and ceiling baselines.** Floor: the model answers from memory, no passages. Ceiling: it gets the right passages (perfect retrieval). A retriever is judged by where it lands between them; the gap is all retrieval can add to the answers. A stronger model raises the floor and shrinks that gap, so a weaker model is the better instrument for measuring retrieval. *RAG: open questions 46 → 71 correct of 87; Haiku kept over Opus.*
+- **One prompt for every run:** "no passages: answer from memory; passages: answer only from them, else say they don't contain it". A prompt that only says the second makes the floor decline everything and measure the instruction.
+- **Score yes/no questions apart,** with always-"Yes" as a reference: it was right 3 times in 4. *RAG: floor 7 of 13, below always-Yes's 10, by declining.*
+
+**An LLM judge.** Compares the answer with the reference answer (an answer can be right in different words). Correctness and grounding are separate questions: the judge sees only the reference, so extra claims it can't check are ignored unless they contradict it. "Partly" = right but missing parts of the reference.
+- **Measure its noise on fixed answers:** save the answers, judge them several times, each verdict in a fresh session, count the verdicts that change. Re-running the whole pipeline mixes the answering model's noise in. The changes show up on the fuzzy boundaries (partly vs correct), not on rule-based ones (declined never moved). *RAG: 94 of 100 unanimous over 6 passes; ~2.2 verdicts in 100 differ between two runs.*
+- **After a judge-prompt change, re-judge every saved run** so all results share one judge; keep the old verdicts to see what moved.
+- **A rule keyed on wording misfires when the wording is the answer:** "the passages don't contain …" was marked declined even where the reference itself said "not reported". *RAG: question 107.*
+- **`claude -p` as a judge:** with `ANTHROPIC_API_KEY` in its environment it bills the API, not the plan (about $1.50 for 100 verdicts); `--safe-mode` keeps CLAUDE.md, memory and hooks out of the judge's context.
+
+**Check the "right" labels.** Read the misses before tuning anything. *RAG: 731 passages were only author affiliations ("Author information: (1) Department of …"); for 100 questions every right passage was one, so no retriever could find them. Left out, with the reason written down: it's the data, not the score.*
+
+**Repeated tokens skew BM25.** BM25 adds a score for every query token found in a passage, so generating extra tokens from one word (il, 17a, il-17a, il17a) counts that word several times and lets it outweigh the question's other words. Passages about the term in any context rise. *RAG: hyphen-preserving tokens, MRR 0.841 → 0.836; "IL-17A" went from 67% to 82% of the score.*
+
+**Embedding models count tokens, not words.** Biomedical words split into pieces ("secukinumab" → sec, ##uki, ##n, ##umab; 1.34 tokens per word), and text past the model's limit is cut off without an error. Count with the model's own tokenizer. Rather than cut, split long texts into overlapping pieces (20%: a sentence on a boundary is whole in one piece) and score a passage by its best piece. *RAG: MedCPT, 512 tokens, 4.0% of passages over.*
+
+**Exact terms favour keyword search.** When questions name specific terms that appear word for word in the right passages (drug and gene names), BM25 beats a dense retriever even one trained on the domain; dense search wins when the same thing is said in different words. *RAG: BM25 0.841, MedCPT 0.783.*
+
+**Fusing two retrievers.** Check first whether they miss different questions; the best of the two per question is an upper bound (no fusion knows in advance which to trust). RRF adds 1 / (60 + rank) from each list: ranks only, so scores on different scales need no rescaling, and with its defaults nothing is tuned on the evaluation set. Fuse deeper lists than you keep (100 for a top 10), or a passage at rank 15 in one list can't rise. *RAG: 113 questions found only by MedCPT; upper bound 0.909; RRF 0.864.*
+
+**Ties have no order.** `argpartition` promises nothing about equal values, so a top 10 taken from a top 100 can swap two tied passages. Check the same set, not the same order. *RAG: 1 question in BM25, 2 in MedCPT.*
+
 ## Reinforcement learning
 
 **State-action value function Q(s, a).** The return if you start in state s, take action a once, then behave optimally. Forcing only the first action makes actions comparable: everything after it is the same (optimal), so Q(s, left) vs Q(s, right) judges just that first step. The best action is argmax_a Q(s, a), and the best return is max_a Q(s, a). In real RL the policy isn't known: Q is learned first and the policy is read off it. *RL, γ = 0.5: Q(2, right) = 12.5 although right is the wrong move from 2; Q(3, right) = 100 × 0.5⁴ = 6.25 (3 → 4 → 3 → 2 → 1).*
