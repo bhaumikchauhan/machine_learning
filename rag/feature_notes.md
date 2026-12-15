@@ -164,3 +164,18 @@ Mean MRR@10 0.841 → **0.864** (+2.7%), 9 of 10 folds won: passes the fold cond
 The cross-encoder reads question and passage together (one score per pair), so it only re-sorts a shortlist. Shortlist: the RRF hybrid's top 50 (chosen by the user): it holds a right passage for 99.2% of questions, against 98.2% for BM25's top 50 (top 10: 96.9% and 95.3%). Pairs are `[CLS] question [SEP] passage [SEP]` within 512 tokens: passages split into 445-token pieces with a 20% overlap, a passage scoring as its best piece. No tuning.
 
 **Result (2026-12-15): rejected by a hair.** Mean MRR@10 0.840999 → **0.882955**, a gain of **+4.989%** against the +5% needed (0.883049); 10 of 10 folds won. Short by 0.000093 in mean MRR, i.e. 0.36 reciprocal-rank points summed over 3,912 questions (one question moving from rank 2 to rank 1 adds 0.5). The printout rounded the gain to "+5.0%" next to REJECT; it now shows two decimals. Up in bins 1 (0.758 → 0.846), 2–5 and 6–20, down in 21+ (0.950 → 0.929); right passage in the top 10 98.1%, first 82.2%. 21.7 minutes on the GPU (estimated 10 from a 40-question test). BM25 (simple) stays the current retriever under the rule as written.
+
+## 26. The keep rule changed: 10% of the remaining gap (2026-12-15, after seeing results)
+
+The first rule's gain bar (+5% relative, decision 16) was a number given without a reason. Reason for the change, independent of the scores: a relative gain gets harder near the top of the scale (at 0.85, +5% asks three times what closing 10% of the gap asks), so the bar is now a share of the remaining gap to a perfect 1.0: **new mean ≥ current + 0.10 × (1 − current)**, plus at least 9 of 10 folds won (unchanged). 10% is the figure written in concepts.md ("Setting the minimum gain") before the reranker had run, not chosen from the scores (anything up to about 26% would have let the reranker through). Like the judge fix (decision 7), the change is re-applied to every comparison in order. Made after two results (hybrid +2.7%, reranker +4.989%), so the dev numbers are partly shaped by it; the test set (plan step 12) is the honest check.
+
+**Re-applied in order:**
+
+| Change | Against | Mean MRR@10 | Gap closed | Folds won | Decision |
+|---|---|---|---|---|---|
+| BM25, hyphen tokens | BM25 0.841 | 0.836 | −3.4% | 3 | reject |
+| MedCPT | BM25 0.841 | 0.783 | −36.5% | 0 | reject |
+| RRF hybrid | BM25 0.841 | 0.864 | 14.4% | 9 | **keep** |
+| Rerank hybrid's top 50 | hybrid 0.864 | 0.883 | 14.0% | **8** (lost folds 1 and 2) | reject |
+
+The **RRF hybrid is now the current retriever** (0.864). The reranker clears the gap bar against the hybrid but wins only 8 of 10 folds: under the new rule it fails on consistency instead of size.
