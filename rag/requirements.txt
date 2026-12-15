@@ -1,4 +1,5 @@
-﻿# uv venv venv --python 3.11; $env:UV_CACHE_DIR="D:\uv-cache"; uv pip install --python venv\Scripts\python.exe -r requirements.txt
+# uv venv venv --python 3.11; $env:UV_CACHE_DIR="D:\uv-cache"; uv pip install --python venv\Scripts\python.exe --index-strategy unsafe-best-match -r requirements.txt
+# (unsafe-best-match: look in both indexes, as pip does; torch is hardlinked from the D: cache, stored once for all venvs)
 anthropic
 numpy
 pandas
@@ -6,3 +7,7 @@ matplotlib
 ipykernel
 rank-bm25
 pyarrow
+# Semantic search (plan step 10): MedCPT encoders. PyTorch built for CUDA 13.2, as in the other projects
+--extra-index-url https://download.pytorch.org/whl/cu132
+torch==2.15.0+cu132
+transformers==5.23.0

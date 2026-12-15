@@ -136,3 +136,9 @@ Mean MRR@10 **0.820** over the 4,012 dev questions; a right passage in the top 1
 ## 20. BM25 with hyphen-preserving tokens: rejected (2026-12-15)
 
 Simple tokens plus every run of hyphen-joined parts with and without hyphens ("anti-IL-17A" → also "il-17a", "il17a", …). Mean MRR@10 0.841 → 0.836 (−0.6%), 3 of 10 folds won: rejected under the keep rule (needs +5% and 9 folds). Every bin went down a little (21+: 0.950 → 0.939). BM25 in worker processes (`bm25_search.py`): 1.5 minutes for the 4,012 questions.
+
+## 21. Semantic search model: MedCPT (2026-12-15)
+
+NCBI's MedCPT, a query encoder and an article encoder trained on 255M query–article pairs from PubMed's search logs: the same task as this benchmark (find PubMed abstracts for a question). Chosen over NeuML's pubmedbert-base-embeddings (one general embedding model). Public domain; ~110M parameters each; torch 2.15 (CUDA 13.2) and transformers 5.23 added to the venv.
+
+**Input limits, in MedCPT's own tokens** (biomedical words split into pieces: "secukinumab" → sec, ##uki, ##n, ##umab; 1.34 tokens per word): passages median 277, 90% at most 422, **1,623 (4.0%) over the article encoder's 512**; questions median 13, max 44, none over the query encoder's 64.
