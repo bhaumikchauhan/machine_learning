@@ -15,7 +15,7 @@ Habits carried over from the prompting course: an evaluation set first, a keep r
 | 6 | Baselines: no retrieval (the model's memory only: the floor); the right passages from `relevant_passage_ids` (perfect retrieval: the ceiling). The whole corpus (~8.4M words, ~11M tokens) doesn't fit | User | Ceiling: hardly any partly, wrong or declined | ✅ 2026-12-14, 100 dev questions. Open questions (87): floor 46 correct, ceiling 71 (+25); yes/no (13): 7 → 11, always-Yes 10. Judge noise ~2.2 verdicts in 100 between two runs (current judge prompt) |
 | 7 | The keep rule, before any retrieval change is compared | User | – | ✅ 2026-12-14: on 10 folds stratified by number of right passages (`folds.csv`), all 4,012 dev questions: mean MRR@10 at least 5% higher (relative) **and** at least 9 of 10 folds won |
 | 8 | Chunking | User decides | | ✅ 2026-12-14: none; the abstracts are short (median 204 words, 91% ≤ 300). Revisit for embedding models' input limit |
-| 9 | Keyword search (BM25) | | 21+ highest, 1 lowest | ✅ 2026-12-15: MRR@10 0.820 (top 10: 93%, first: 76%); bins 1 / 2–5 / 6–20 / 21+: 0.67 / 0.78 / 0.88 / 0.95. Current retriever |
+| 9 | Keyword search (BM25) | | 21+ highest, 1 lowest | ✅ 2026-12-15: MRR@10 0.841 on the 3,912 evaluated questions (0.820 on all 4,012; 100 left out whose right passages are only author lists, decision 19); top 10: 95%, first: 78%; bins 1 / 2–5 / 6–20 / 21+: 0.76 / 0.79 / 0.88 / 0.95. Current retriever |
 | 10 | Semantic search (an embedding model) | | | |
 | 11 | Optional: hybrid search, reranking | | | |
 | 12 | The test set, once; write-up | | | |

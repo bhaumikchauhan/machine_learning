@@ -126,3 +126,9 @@ The passages are PubMed abstracts, already short: median 204 words, 91% at most 
 ## 18. BM25, simple tokenization: the current retriever (2026-12-15)
 
 Mean MRR@10 **0.820** over the 4,012 dev questions; a right passage in the top 10 for 93.0%, first for 75.6%. By number of right passages: 1 → 0.671, 2–5 → 0.785, 6–20 → 0.881, 21+ → 0.950 (prediction: 21+ highest, 1 lowest, by chance of a right one landing in the top 10: right). Folds 0.795–0.842. Under the keep rule the next retriever needs a mean of at least 0.861 and 9 of 10 folds.
+
+## 19. Questions whose right passages are only author lists are left out (2026-12-15)
+
+731 passages (1.8% of the corpus) hold only the authors' affiliations ("Author information: (1) Department of …"), no abstract text. For 100 dev questions every right passage is such a list, so no retriever that matches on content can find them, and Haiku couldn't answer from them either (the one such question among the 100 was declined at the ceiling). Found while reading BM25's misses, but the reason for leaving them out is the data, not the score: they would score 0 for every retriever, so they can't separate retrievers and only lower every mean. The evaluation set is now **3,912 dev questions**; `folds.csv` (made from all 4,012) is unchanged, and the 100 are simply not scored. The author-list passages stay in the corpus. The keep rule itself is unchanged.
+
+**BM25 (simple) on the 3,912:** MRR@10 **0.841**; top 10: 95.3%, first: 77.6%; bins 1 / 2–5 / 6–20 / 21+: 0.758 / 0.788 / 0.881 / 0.950; folds 0.820–0.857. The next retriever needs at least 0.883 and 9 of 10 folds.
