@@ -150,3 +150,7 @@ NCBI's MedCPT, a query encoder and an article encoder trained on 255M query–ar
 Mean MRR@10 0.841 (BM25) → **0.783** (−6.9%), 0 of 10 folds won: rejected. Right passage in the top 10: 94.1% (BM25 95.3%); first: 69.7% (BM25 77.6%). Lower in every bin (1: 0.758 → 0.646; 21+: 0.950 → 0.881). Embedding the 40,181 passages (42,323 pieces) took 4.1 minutes on the GPU. Fits the reasoning before the run: BioASQ questions name specific terms that appear word for word in the right passages, where exact matching is strong.
 
 **But the two miss different questions:** MedCPT finds 113 that BM25 misses (BM25 finds 163 that MedCPT misses; 69 both miss), and ranks the right passage higher on 517 questions (BM25 on 848). Taking the better of the two for each question would give 0.909, above the 0.883 the keep rule needs: an upper bound for combining them (plan step 11), not a result.
+
+## 23. Hybrid: RRF with its defaults, 100 deep (2026-12-15)
+
+BM25 and MedCPT fused by reciprocal rank fusion: each passage gets 1 / (60 + rank) from each list, summed; the top 10 by the sum. RRF over relative score fusion because it uses ranks only, so BM25's unbounded scores and MedCPT's dot products need no rescaling, and with its defaults (k = 60, equal weights) nothing is tuned on the evaluation questions: tuning k or a weight on the same 3,912 questions the keep rule judges would favour the winner by luck. Each retriever ranks 100 deep, since a right passage at rank 15 in one list can't rise if only the top 10 is fused.

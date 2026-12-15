@@ -38,24 +38,26 @@ TOKENIZERS = {"simple": tokenize_simple, "hyphen": tokenize_hyphen}
 _index = None
 _ids = None
 _tokenize = None
+_k = K
 
 
-def _start_worker(texts, ids, tokenizer):
-    global _index, _ids, _tokenize
+def _start_worker(texts, ids, tokenizer, k):
+    global _index, _ids, _tokenize, _k
     _tokenize = TOKENIZERS[tokenizer]
+    _k = k
     _index = BM25Okapi([_tokenize(text) for text in texts])
     _ids = np.asarray(ids)
 
 
 def _top_k(question):
     scores = _index.get_scores(_tokenize(question))
-    best = np.argpartition(-scores, K)[:K]
+    best = np.argpartition(-scores, _k)[:_k]
     return _ids[best[np.argsort(-scores[best], kind="stable")]].tolist()
 
 
-def rank_all(questions, texts, ids, tokenizer, workers=None):
-    """The top K passage ids for each question, best first, in the questions' order."""
+def rank_all(questions, texts, ids, tokenizer, workers=None, k=K):
+    """The top k passage ids for each question, best first, in the questions' order."""
     workers = workers or max(1, (os.cpu_count() or 2) - 2)
     with ProcessPoolExecutor(max_workers=workers, initializer=_start_worker,
-                             initargs=(list(texts), list(ids), tokenizer)) as pool:
+                             initargs=(list(texts), list(ids), tokenizer, k)) as pool:
         return list(pool.map(_top_k, list(questions), chunksize=25))
