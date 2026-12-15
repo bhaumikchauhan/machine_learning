@@ -154,3 +154,7 @@ Mean MRR@10 0.841 (BM25) → **0.783** (−6.9%), 0 of 10 folds won: rejected. R
 ## 23. Hybrid: RRF with its defaults, 100 deep (2026-12-15)
 
 BM25 and MedCPT fused by reciprocal rank fusion: each passage gets 1 / (60 + rank) from each list, summed; the top 10 by the sum. RRF over relative score fusion because it uses ranks only, so BM25's unbounded scores and MedCPT's dot products need no rescaling, and with its defaults (k = 60, equal weights) nothing is tuned on the evaluation questions: tuning k or a weight on the same 3,912 questions the keep rule judges would favour the winner by luck. Each retriever ranks 100 deep, since a right passage at rank 15 in one list can't rise if only the top 10 is fused.
+
+## 24. Hybrid (RRF, defaults, 100 deep): rejected (2026-12-15)
+
+Mean MRR@10 0.841 → **0.864** (+2.7%), 9 of 10 folds won: passes the fold condition, fails the +5% gain, so rejected; BM25 (simple) stays the current retriever. Higher in every bin (1: 0.758 → 0.783; 2–5: 0.788 → 0.825); right passage in the top 10 96.9% (BM25 95.3%), first 80.0% (77.6%). Prediction before the run: no, equal weights can't tell which retriever to trust per question: right. The gain is consistent across folds but smaller than the rule asks; the threshold stays as written (changing it now would be decided by this result).
