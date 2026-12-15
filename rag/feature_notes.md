@@ -179,3 +179,17 @@ The first rule's gain bar (+5% relative, decision 16) was a number given without
 | Rerank hybrid's top 50 | hybrid 0.864 | 0.883 | 14.0% | **8** (lost folds 1 and 2) | reject |
 
 The **RRF hybrid is now the current retriever** (0.864). The reranker clears the gap bar against the hybrid but wins only 8 of 10 folds: under the new rule it fails on consistency instead of size.
+
+## 27. The answer check with the current retriever (2026-12-16)
+
+Same 100 questions, answer prompt and judge; Haiku given the RRF hybrid's top 10 (`output/hybrid_answers.csv`, 3.6 minutes, $0.065):
+
+| | Other (87): correct / partly / wrong / declined | Yes/no (13) |
+|---|---|---|
+| Floor (memory only) | 46 / 17 / 7 / 17 | 7 / 2 / 0 / 4 |
+| **Hybrid top 10** | **67 / 15 / 1 / 4** | 9 / 3 / 0 / 1 |
+| Ceiling (right passages) | 71 / 10 / 2 / 4 | 11 / 2 / 0 / 0 |
+
+On the open questions the hybrid recovers 21 of the 25 correct answers between floor and ceiling (84%); the remaining 4 are about twice the judge's noise between two runs (~2.2 in 100). Prediction: closer to the ceiling, since about 97% of questions get a right passage in the top 10: right.
+
+**The ceiling's own misses come from the answer step, not retrieval:** with a reference of at most 15 words the ceiling is correct for 30 of 31; the 12 "partly" verdicts are nearly all long multi-point references (lists, summaries over 30 words), where Haiku's 20–30-word guidance wins over completeness. A better answer prompt, not a better retriever, would raise the ceiling.
