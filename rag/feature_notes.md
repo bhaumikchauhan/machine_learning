@@ -132,3 +132,7 @@ Mean MRR@10 **0.820** over the 4,012 dev questions; a right passage in the top 1
 731 passages (1.8% of the corpus) hold only the authors' affiliations ("Author information: (1) Department of …"), no abstract text. For 100 dev questions every right passage is such a list, so no retriever that matches on content can find them, and Haiku couldn't answer from them either (the one such question among the 100 was declined at the ceiling). Found while reading BM25's misses, but the reason for leaving them out is the data, not the score: they would score 0 for every retriever, so they can't separate retrievers and only lower every mean. The evaluation set is now **3,912 dev questions**; `folds.csv` (made from all 4,012) is unchanged, and the 100 are simply not scored. The author-list passages stay in the corpus. The keep rule itself is unchanged.
 
 **BM25 (simple) on the 3,912:** MRR@10 **0.841**; top 10: 95.3%, first: 77.6%; bins 1 / 2–5 / 6–20 / 21+: 0.758 / 0.788 / 0.881 / 0.950; folds 0.820–0.857. The next retriever needs at least 0.883 and 9 of 10 folds.
+
+## 20. BM25 with hyphen-preserving tokens: rejected (2026-12-15)
+
+Simple tokens plus every run of hyphen-joined parts with and without hyphens ("anti-IL-17A" → also "il-17a", "il17a", …). Mean MRR@10 0.841 → 0.836 (−0.6%), 3 of 10 folds won: rejected under the keep rule (needs +5% and 9 folds). Every bin went down a little (21+: 0.950 → 0.939). BM25 in worker processes (`bm25_search.py`): 1.5 minutes for the 4,012 questions.
