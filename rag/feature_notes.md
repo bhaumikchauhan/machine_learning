@@ -233,3 +233,16 @@ Changes (to-do items 1 and 2): answers short (about 2 sentences) only when the q
 Decided before any test result: the test file's 707 questions, less the 21 whose right passages are all empty (decision 28), so **686**. Scored once: (1) **MRR@10 of the RRF hybrid** (the final retriever) and of **BM25** (the first retriever, as a reference for whether the hybrid's dev gain holds); (2) an **answer check on all 686**: Haiku answers from the hybrid's top 10 with answer prompt v2, judged by Claude Code with the current judge prompt (all rather than a sample of 100: ±1.6 points instead of ±4.2 on the share correct). No floor or ceiling on the test (nothing is chosen there). Cost: about $0.47 of Haiku, plus about 686 judge calls of plan usage.
 
 **Expected (the user's prediction):** MRR@10 hybrid **0.83**, BM25 **0.81** (dev: 0.866 and 0.843, after six comparisons and a rule change); share of correct answers **71%** (dev hybrid: 75 of 98).
+
+**Result (2026-12-16, `04_test.ipynb`, scored once):**
+
+| | Test (95% interval) | Expected | Dev |
+|---|---|---|---|
+| MRR@10, RRF hybrid | **0.876** (0.856–0.896) | 0.83 | 0.866 |
+| MRR@10, BM25 | **0.860** (0.838–0.882) | 0.81 | 0.843 |
+| Answers correct | **77.6%** (74.3–80.5%) | 71% | 76.5% (75 of 98) |
+
+- Top 10 found a right passage for 96.9% of questions (hybrid) and 94.3% (BM25); first place 82.2% and 81.2%.
+- Answer check, 686 judged, 0 failed: other 404 correct / 91 partly / 14 wrong / 31 declined of 540 (74.8%); yes/no 128 / 5 / 5 / 8 of 146 (87.7%).
+- **Reading:** every result beat the expectation, with no interval reaching it, and matches dev. So the choices made on dev **weren't fitted to dev**: they carry over to new questions. Whether they were the *best* choices comes from the dev comparisons under the keep rule, not from the test; the one comparison the test repeats agrees (hybrid over BM25 by 0.016, dev 0.023).
+- **Cost:** Haiku $0.47 for the 686 answers (API). The judge on the plan: per call about 2,636 cache-read tokens (Claude Code's prompt, the judge prompt, the schema; identical every call), ~924 cache-write (the question and answers, written to the 1-hour cache and never read back), 278 output (52 thinking); $0.0135 notional at Opus 5.5 prices, 55% of it the cache write. One batch of 100 = $1.36 notional ≈ 11% of a 5-hour session (measured once). The first 400 rows have no token counts (tracking added after them).

@@ -18,7 +18,7 @@ Habits carried over from the prompting course: an evaluation set first, a keep r
 | 9 | Keyword search (BM25) | | 21+ highest, 1 lowest | ✅ 2026-12-15: MRR@10 0.841 on the 3,912 evaluated questions (0.820 on all 4,012; 100 left out whose right passages are only author lists, decision 19); top 10: 95%, first: 78%; bins 1 / 2–5 / 6–20 / 21+: 0.76 / 0.79 / 0.88 / 0.95. Current retriever |
 | 10 | Semantic search (an embedding model) | | | ✅ 2026-12-15: MedCPT 0.783, rejected (BM25 0.841); finds 113 questions BM25 misses |
 | 11 | Optional: hybrid search, reranking | | | ✅ 2026-12-15: RRF hybrid (BM25 + MedCPT, k = 60, 100 deep) kept: 0.864, 14.4% of the gap, 9 of 10 folds. Cross-encoder reranking of its top 50: 0.883 but 8 of 10 folds, rejected. Current retriever: the hybrid |
-| 12 | The test set, once; write-up | | | |
+| 12 | The test set, once; write-up | | MRR@10 hybrid 0.83, BM25 0.81; 71% correct | ✅ 2026-12-16 (decision 31), 686 test questions: hybrid **0.876** (0.856–0.896), BM25 0.860; **77.6%** correct (74.3–80.5%). All above the expectation and in line with dev (0.866, 0.843, 76.5%): the dev choices carry over |
 
 ## To do (from 2026-12-16), discuss before changing anything
 
@@ -32,5 +32,5 @@ The ceiling (Haiku with the right passages) got 82 of 100 correct; with enough i
 | 3 | **A second kind of empty passage:** question 3049's only right passage is a list of collaborator names, which the "Author information" check (decision 19) doesn't catch. How many such passages and questions? | ceiling declines | ✅ done 2026-12-16 (decision 28): 75 name-list passages, 9 more questions left out (3,903 evaluated; 98 of the 100); every keep-rule decision unchanged |
 | 4 | **References that don't answer the question:** 3399 (reference about verbal cognition, question about X-inactivation), 1100 (asks for examples, reference about evolutionary origin), 1918 (reference "insulin sensitising", passages describe blocking glucagon). How common, and what to do with them? | ceiling wrong and declined | ✅ done 2026-12-16 (decision 29): left in and noted; MRR never uses references, and in the answer check they lower every run alike |
 | 5 | **After any answer-prompt change:** re-run the floor, ceiling and hybrid answers (the answers change, not only the verdicts) and re-judge; the judge's noise check stays valid only if the judge prompt is unchanged | – | ✅ done 2026-12-16: floor, ceiling and hybrid re-run with prompt v2; +1, +1, −1 correct, within noise; v2 kept |
-| 6 | **The test set (step 12), once:** what to score (MRR@10 of the hybrid on the 707; an answer check on a test sample?), and the expected result written first | – | open |
+| 6 | **The test set (step 12), once:** what to score (MRR@10 of the hybrid on the 707; an answer check on a test sample?), and the expected result written first | – | ✅ done 2026-12-16 (decision 31): MRR@10 of the hybrid and BM25, answer check on all 686; results in step 12 |
 | 7 | The other points to discuss | user | open |

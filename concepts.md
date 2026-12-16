@@ -588,6 +588,10 @@ All three are inference tools. Training still runs with PyTorch directly (or a f
 
 **Ties have no order.** `argpartition` promises nothing about equal values, so a top 10 taken from a top 100 can swap two tied passages. Check the same set, not the same order. *RAG: 1 question in BM25, 2 in MedCPT.*
 
+**What a test result can and can't say.** Test close to dev means the choices made on dev weren't fitted to dev: they carry over to new questions. It doesn't say they were the best choices; that comes from the dev comparisons against the alternatives, which the test never sees. *RAG: hybrid 0.876 vs dev 0.866, answers 77.6% vs 76.5%; the expectation (0.83, 71%) allowed for a drop that didn't come.*
+
+**What an LLM call costs, by token kind.** Count input, cache write, cache read and output separately: they're priced very differently (Opus 5.5 per million: $4 input, $8 one-hour cache write, $0.20 cache read, $20 output). A cache read covers only the part identical from the start of the prompt; anything after the first difference is new. In one-off calls (a judge), whatever is written to the cache after the shared part is never read back, so it is pure overhead, and can be the largest cost. Thinking is part of output. *RAG judge via `claude -p`: 2,636 read (Claude Code's prompt, judge prompt, schema), ~924 written (question and answers), 278 output; the cache write was 55% of the $0.0135 per call; 100 calls ≈ 11% of a 5-hour plan session.*
+
 ## Reinforcement learning
 
 **State-action value function Q(s, a).** The return if you start in state s, take action a once, then behave optimally. Forcing only the first action makes actions comparable: everything after it is the same (optimal), so Q(s, left) vs Q(s, right) judges just that first step. The best action is argmax_a Q(s, a), and the best return is max_a Q(s, a). In real RL the policy isn't known: Q is learned first and the policy is read off it. *RL, γ = 0.5: Q(2, right) = 12.5 although right is the wrong move from 2; Q(3, right) = 100 × 0.5⁴ = 6.25 (3 → 4 → 3 → 2 → 1).*
