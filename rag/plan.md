@@ -34,3 +34,21 @@ The ceiling (Haiku with the right passages) got 82 of 100 correct; with enough i
 | 5 | **After any answer-prompt change:** re-run the floor, ceiling and hybrid answers (the answers change, not only the verdicts) and re-judge; the judge's noise check stays valid only if the judge prompt is unchanged | – | ✅ done 2026-12-16: floor, ceiling and hybrid re-run with prompt v2; +1, +1, −1 correct, within noise; v2 kept |
 | 6 | **The test set (step 12), once:** what to score (MRR@10 of the hybrid on the 707; an answer check on a test sample?), and the expected result written first | – | ✅ done 2026-12-16 (decision 31): MRR@10 of the hybrid and BM25, answer check on all 686; results in step 12 |
 | 7 | The other points to discuss | user | ✅ done 2026-12-16: nothing left; problem closed |
+
+## Vector databases (from 2026-12-17, branch `vector-db`)
+
+The last item of roadmap phase 2. Our MedCPT search was exact: every question scored against all 42,323 saved piece vectors (`output/medcpt_pieces.npy`, 768 numbers each, dot product). A vector database builds an index ahead of time and compares each question with only part of them: faster, but approximate (it can miss a true neighbour). Nothing is re-embedded; the measure stays the dot product.
+
+**Measured against exact search, on the 3,903 dev questions** (the test set stays used once):
+1. **Recall@100:** the share of the exact top 100 passages the index also returns (how much it keeps).
+2. **MRR@10** of MedCPT alone and of the hybrid built from the index's list (whether the misses hurt).
+3. **Time per question** (what the index is for), and the time to build it.
+
+| # | Step | Who | Prediction | Result |
+|---|---|---|---|---|
+| V1 | FAISS installed; an exact index (`IndexFlatIP`) reproduces the saved MedCPT top 100 (same sets) | Claude | – | |
+| V2 | The rule for choosing an index setting (how much recall or MRR may be given up for speed), written before any result | User | – | |
+| V3 | Graph index (HNSW): search-list size swept; the three measures for each | User (loop), Claude (index code) | | |
+| V4 | Cluster index (IVF): number of clusters searched swept; the same measures | User (loop), Claude (index code) | | |
+| V5 | pgvector (Postgres in Docker): the chosen setting's index type, same measures | | | |
+| V6 | Write-up: concepts, roadmap marker, phase 2 study resources | Claude | – | |
