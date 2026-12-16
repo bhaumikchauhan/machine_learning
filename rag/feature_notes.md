@@ -225,3 +225,5 @@ Changes (to-do items 1 and 2): answers short (about 2 sentences) only when the q
 **Hybrid top 10, v1 → v2 (98):** correct 76 → 75, partly 18 → 18, wrong 1 → 2, declined 3 → 3; 4 questions moved. 2941 (the over-literal decline, "not … in a clinical sense") is now correct; 3323 still declined (a real retrieval miss: no right passage in the top 10). Answers longer (median 40 → 58 words).
 
 **Overall:** floor +1, ceiling +1, hybrid −1 correct, all within the judge's noise (~2 in 100 between two runs). Prompt v2 fixed one of the two over-literal declines (2941, not 250) and made answers longer, without a measurable change in the verdicts.
+
+**Kept: prompt v2** (user's choice; the answer check has no keep rule). Same accuracy within noise, fixes one over-literal decline (2941), and answers list and summary questions more completely, which a reader of this system would want even where the references can't reward it.
