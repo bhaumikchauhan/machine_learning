@@ -205,3 +205,19 @@ A second kind of empty passage: lists of names with no text, "Collaborators: Hui
 ## 29. References that don't answer their question: left in, noted (2026-12-16)
 
 Three of the 98 answer-check questions have a reference that doesn't answer the question: 3399 (asks whether CXorf21 escapes X-inactivation; the reference is about verbal cognition), 1100 (asks for examples of transporters; the reference is about the pumps' evolutionary origin), 1918 (the reference says "insulin sensitising"; the right passages describe metformin blocking glucagon). Left in: MRR never uses the reference answers, so no retriever comparison is affected; in the answer check no run can match such a reference, so they lower the floor, hybrid and ceiling alike and cancel in the comparisons between runs. Leaving them out would rest on a judgement about each reference, unlike the empty passages (decision 28), which are detected mechanically. They are part of the ceiling's misses: of its 16 on the 98, about 3 from references, 13 from the answer prompt.
+
+## 30. Answer prompt v2: length by question type, decline only when nothing is relevant (2026-12-16)
+
+Changes (to-do items 1 and 2): answers short (about 2 sentences) only when the question asks for a number, name, result or yes/no, otherwise completeness over length; partial information in the passages is used, and the decline phrase only when they hold nothing relevant. Revised from the misses on the same 98 questions, so any gain is partly fitted to them. First-prompt results kept in `output/answer_prompt_v1/`.
+
+| On the 98 | Floor v1 → v2 | Ceiling v1 → v2 |
+|---|---|---|
+| Correct | 53 → 54 | 82 → 83 |
+| Partly | 19 → 15 | 12 → 12 |
+| Wrong | 6 → 5 | 2 → 1 |
+| Declined | 20 → 24 | 2 → 2 |
+
+- **Ceiling: prediction (partly → correct) didn't hold.** Only 2 of the 12 "partly" became correct (2 others became partly); +1 is within the judge's noise. The length rule worked (on those 12, answers went from a median of 44 to 95 words), but length wasn't the cause.
+- **Question 229 shows the cause:** the reference is a pasted abstract fragment that names VGLUT1, which appears in one of the 18 right passages only as a protein a cochlea study measured; Haiku listed the EAAT1–5 family from a passage saying "five glutamate transporters, EAAT1-5, are present in the human brain", arguably better than the reference, and was judged partly as the judge's rule says (the reference is the truth). The judge rule stays: a lenient judge would bring its own knowledge back; such verdicts are reference noise, like decision 29, and cancel between runs.
+- **250 still declined** ("do not contain information about a biomarker widely used …" while naming CD99): the new decline rule didn't change Haiku's reading of "widely used".
+- **Floor:** roughly unchanged; 6 correct → declined and 4 declined → correct, Haiku's own run-to-run variation (declines also moved by 5 when the floor was re-run with an unchanged prompt).
