@@ -193,3 +193,11 @@ Same 100 questions, answer prompt and judge; Haiku given the RRF hybrid's top 10
 On the open questions the hybrid recovers 21 of the 25 correct answers between floor and ceiling (84%); the remaining 4 are about twice the judge's noise between two runs (~2.2 in 100). Prediction: closer to the ceiling, since about 97% of questions get a right passage in the top 10: right.
 
 **The ceiling's own misses come from the answer step, not retrieval:** with a reference of at most 15 words the ceiling is correct for 30 of 31; the 12 "partly" verdicts are nearly all long multi-point references (lists, summaries over 30 words), where Haiku's 20–30-word guidance wins over completeness. A better answer prompt, not a better retriever, would raise the ceiling.
+
+## 28. Decision 19 extended to name-list passages (2026-12-16)
+
+A second kind of empty passage: lists of names with no text, "Collaborators: Huissoon A, Furnell A, …" (67) and author lists like "Hillier LW(1), Graves TA, …" (8). Found through question 3049, whose only right passage is one. Detected in `data_checks.py`: more than half of the comma-separated items look like "Surname AB" and there is no run of ordinary prose (two name-list passages that also held an abstract or a reference list are not counted). With the 731 author-information passages: 806 empty passages. 9 more questions have only empty right passages (none found in the top 10 by BM25 or the hybrid), so the same reason applies: **3,903 evaluated dev questions** (109 left out), and 98 of the 100 in the answer check (3049 and 4603 left out). `folds.csv` and the passages are unchanged.
+
+**Recomputed from the saved rankings; every keep-rule decision is unchanged:** BM25 0.843 (top 10 95.6%, first 77.7%); hyphen 0.838, reject; MedCPT 0.785, reject; **RRF hybrid 0.866, 14.6% of the gap, 9 of 10 folds: keep (current)**; reranker 0.885 against the hybrid, 14.2% of the gap but 8 of 10 folds: reject.
+
+**Answer check on the 98** (other questions now 85): floor 46 / 17 / 6 / 16 (correct / partly / wrong / declined), hybrid 67 / 15 / 1 / 2, ceiling 71 / 10 / 2 / 2; yes/no (13) unchanged: 7, 9, 11 correct.
