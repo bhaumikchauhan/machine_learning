@@ -13,7 +13,7 @@ import json
 import os
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 EMPTY_FOLDER = os.path.join(tempfile.gettempdir(), "rag-judge")
 
@@ -32,6 +32,27 @@ class JudgeReply:
     model: str          # every model the session used (Claude Code may add a small one for background work)
     seconds: float
     notional_cost: float # what the call would cost on the API; on the plan it counts against usage limits
+    tokens: dict = field(default_factory=dict)   # see token_counts()
+
+
+def token_counts(model_usage, model):
+    """The call's tokens from Claude Code's `modelUsage`, flattened for a table row.
+
+    The judge's model gets its own columns (thinking is part of output); any other model Claude Code ran on its own
+    (a small Haiku call for background work) is summed into side_*. A judge model missing from the reply gives
+    None rather than 0, so a lost count can't pass for a free call.
+    """
+    judge = model_usage.get(model)
+    names = {"input": "inputTokens", "cache_write": "cacheCreationInputTokens", "cache_read": "cacheReadInputTokens",
+             "output": "outputTokens", "thinking": "thinkingTokens"}
+    counts = {name: (judge.get(key, 0) if judge else None) for name, key in names.items()}
+    counts["cost"] = judge.get("costUSD") if judge else None
+    side = [usage for name, usage in model_usage.items() if name != model]
+    counts["side_input"] = sum(usage.get("inputTokens", 0) + usage.get("cacheReadInputTokens", 0)
+                               + usage.get("cacheCreationInputTokens", 0) for usage in side)
+    counts["side_output"] = sum(usage.get("outputTokens", 0) for usage in side)
+    counts["side_cost"] = sum(usage.get("costUSD", 0.0) for usage in side)
+    return counts
 
 
 def ask_claude(prompt, schema, system="", model="claude-opus-5-5", timeout=300):
@@ -49,5 +70,8 @@ def ask_claude(prompt, schema, system="", model="claude-opus-5-5", timeout=300):
     result = json.loads(done.stdout)
     if result.get("is_error") or "structured_output" not in result:
         raise RuntimeError(f"claude -p failed: {result.get('subtype')} {result.get('result', '')[:300]}")
+    tokens = token_counts(result.get("modelUsage", {}), model)
+    tokens["turns"] = result.get("num_turns")
     return JudgeReply(fields=result["structured_output"], model=",".join(result.get("modelUsage", {})),
-                      seconds=result.get("duration_ms", 0) / 1000, notional_cost=result.get("total_cost_usd", 0.0))
+                      seconds=result.get("duration_ms", 0) / 1000, notional_cost=result.get("total_cost_usd", 0.0),
+                      tokens=tokens)
