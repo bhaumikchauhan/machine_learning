@@ -227,3 +227,9 @@ Changes (to-do items 1 and 2): answers short (about 2 sentences) only when the q
 **Overall:** floor +1, ceiling +1, hybrid −1 correct, all within the judge's noise (~2 in 100 between two runs). Prompt v2 fixed one of the two over-literal declines (2941, not 250) and made answers longer, without a measurable change in the verdicts.
 
 **Kept: prompt v2** (user's choice; the answer check has no keep rule). Same accuracy within noise, fixes one over-literal decline (2941), and answers list and summary questions more completely, which a reader of this system would want even where the references can't reward it.
+
+## 31. The test set (plan step 12): what is scored, and the expected results (written 2026-12-16, before the test set is run)
+
+Decided before any test result: the test file's 707 questions, less the 21 whose right passages are all empty (decision 28), so **686**. Scored once: (1) **MRR@10 of the RRF hybrid** (the final retriever) and of **BM25** (the first retriever, as a reference for whether the hybrid's dev gain holds); (2) an **answer check on all 686**: Haiku answers from the hybrid's top 10 with answer prompt v2, judged by Claude Code with the current judge prompt (all rather than a sample of 100: ±1.6 points instead of ±4.2 on the share correct). No floor or ceiling on the test (nothing is chosen there). Cost: about $0.47 of Haiku, plus about 686 judge calls of plan usage.
+
+**Expected (the user's prediction):** MRR@10 hybrid **0.83**, BM25 **0.81** (dev: 0.866 and 0.843, after six comparisons and a rule change); share of correct answers **71%** (dev hybrid: 75 of 98).
