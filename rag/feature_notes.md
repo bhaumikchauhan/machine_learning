@@ -201,3 +201,7 @@ A second kind of empty passage: lists of names with no text, "Collaborators: Hui
 **Recomputed from the saved rankings; every keep-rule decision is unchanged:** BM25 0.843 (top 10 95.6%, first 77.7%); hyphen 0.838, reject; MedCPT 0.785, reject; **RRF hybrid 0.866, 14.6% of the gap, 9 of 10 folds: keep (current)**; reranker 0.885 against the hybrid, 14.2% of the gap but 8 of 10 folds: reject.
 
 **Answer check on the 98** (other questions now 85): floor 46 / 17 / 6 / 16 (correct / partly / wrong / declined), hybrid 67 / 15 / 1 / 2, ceiling 71 / 10 / 2 / 2; yes/no (13) unchanged: 7, 9, 11 correct.
+
+## 29. References that don't answer their question: left in, noted (2026-12-16)
+
+Three of the 98 answer-check questions have a reference that doesn't answer the question: 3399 (asks whether CXorf21 escapes X-inactivation; the reference is about verbal cognition), 1100 (asks for examples of transporters; the reference is about the pumps' evolutionary origin), 1918 (the reference says "insulin sensitising"; the right passages describe metformin blocking glucagon). Left in: MRR never uses the reference answers, so no retriever comparison is affected; in the answer check no run can match such a reference, so they lower the floor, hybrid and ceiling alike and cancel in the comparisons between runs. Leaving them out would rest on a judgement about each reference, unlike the empty passages (decision 28), which are detected mechanically. They are part of the ceiling's misses: of its 16 on the 98, about 3 from references, 13 from the answer prompt.
