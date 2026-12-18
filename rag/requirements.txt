@@ -1,6 +1,7 @@
 # uv venv venv --python 3.11; $env:UV_CACHE_DIR="D:\uv-cache"; uv pip install --python venv\Scripts\python.exe --index-strategy unsafe-best-match -r requirements.txt
 # (unsafe-best-match: look in both indexes, as pip does; torch is hardlinked from the D: cache, stored once for all venvs)
 anthropic
+faiss-cpu
 numpy
 pandas
 matplotlib

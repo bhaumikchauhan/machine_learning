@@ -46,7 +46,7 @@ The last item of roadmap phase 2. Our MedCPT search was exact: every question sc
 
 | # | Step | Who | Prediction | Result |
 |---|---|---|---|---|
-| V1 | FAISS installed; an exact index (`IndexFlatIP`) reproduces the saved MedCPT top 100 (same sets) | Claude | – | |
+| V1 | FAISS installed; an exact index (`IndexFlatIP`) reproduces the saved MedCPT top 100 (same sets) | Claude | – | ✅ 2026-12-18: faiss-cpu 1.16.1; same set for 4,009 of 4,012, the 3 others differ only at rank 100 by rounding ties; 0.09 ms per question (exact, CPU). The exact FAISS lists are the reference for recall@100 |
 | V2 | The rule for choosing an index setting (how much recall or MRR may be given up for speed), written before any result | User | – | |
 | V3 | Graph index (HNSW): search-list size swept; the three measures for each | User (loop), Claude (index code) | | |
 | V4 | Cluster index (IVF): number of clusters searched swept; the same measures | User (loop), Claude (index code) | | |
