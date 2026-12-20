@@ -1,0 +1,25 @@
+# Postgres with the pgvector extension, for plan step V5 (vector databases).
+#
+#   docker compose -f pgvector/compose.yml up -d      # start (from rag/); first run downloads the image
+#   docker compose -f pgvector/compose.yml ps         # check it is running
+#   docker compose -f pgvector/compose.yml stop       # stop; the data stays in the volume
+#   docker compose -f pgvector/compose.yml down -v    # remove the container AND the data
+#
+# Local only: the port is bound to 127.0.0.1 and logins need no password ("trust"), so there is no secret to keep.
+# Never expose this port to a network.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: rag-pgvector
+    environment:
+      POSTGRES_DB: rag
+      POSTGRES_USER: rag
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:5432:5432"
+    shm_size: 1gb          # index builds use shared memory; Docker's default 64 MB is too small
+    volumes:
+      - rag-pgvector-data:/var/lib/postgresql/data
+
+volumes:
+  rag-pgvector-data:

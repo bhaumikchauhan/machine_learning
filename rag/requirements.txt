@@ -2,6 +2,8 @@
 # (unsafe-best-match: look in both indexes, as pip does; torch is hardlinked from the D: cache, stored once for all venvs)
 anthropic
 faiss-cpu
+pgvector
+psycopg[binary]
 numpy
 pandas
 matplotlib
