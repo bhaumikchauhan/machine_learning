@@ -252,3 +252,22 @@ Decided before any test result: the test file's 707 questions, less the 21 whose
 **The rule (the user's):** a setting **passes** if the hybrid's MRR@10 on the 3,903 dev questions, with MedCPT's top 100 taken from the index, is at least the hybrid's MRR@10 with the exact lists **minus 0.0005**. Of the settings that pass, the **fastest** is chosen. If none passes, exact search stays.
 
 **Why:** the limit is on the hybrid's MRR@10 because that is what reaches the answering model (its top 10); recall@100 against exact search is recorded to see where the losses happen, not to decide. The tolerance is small (about 4 questions in 3,903 whose right passage slips from rank 1 to rank 2) because exact search is already fast here (0.09 ms per question on the CPU, V1), so speed buys little, and the answers have to be precise. MRR has no run-to-run noise, so no folds or repeats are needed.
+
+## 33. HNSW rejected: exact search stays (vector databases, step V3; 2026-12-20)
+
+FAISS `IndexHNSWFlat` (32 links per piece, build list 40; built in 2.4 s, 4 layers), candidate list swept 300, 400, 600, 1,000, 2,000, every search asking for 300 pieces. On the 3,903 dev questions, against exact search (`IndexFlatIP`):
+
+| efSearch | Recall@100 | ms per question | MRR@10 MedCPT | MRR@10 hybrid | Hybrid worse / better | Passes (≥ 0.8654) |
+|---|---|---|---|---|---|---|
+| exact | 1.0000 | 0.14 | 0.7848 | 0.8659 | – | ✅ |
+| 300 | 0.9809 | 0.45 | 0.7818 | 0.8643 | 10 / 3 | ❌ |
+| 400 | 0.9876 | 0.56 | 0.7826 | 0.8650 | 6 / 3 | ❌ |
+| 600 | 0.9935 | 0.75 | 0.7831 | 0.8649 | 5 / 0 | ❌ |
+| 1,000 | 0.9973 | 1.10 | 0.7838 | 0.8652 | 3 / 0 | ❌ |
+| 2,000 | 0.9994 | 1.77 | 0.7846 | 0.8659 | 0 / 0 | ✅ |
+
+**Decision (rule of decision 32):** only 2,000 passes, and it is 13 times slower than exact, so exact search stays. The user's prediction (the list of 300 fails) was right.
+
+**Why slower with fewer comparisons:** HNSW computed 4,608 (list 300) to 16,885 (list 2,000) distances per question against exact's 42,323, yet took 3 to 13 times as long. Exact search is one matrix multiplication over all questions: vectors read in order, each loaded piece reused across many questions, vectorised by BLAS. HNSW handles one question at a time, jumping to scattered vectors and updating its lists between jumps, so the CPU mostly waits for memory. An index pays off only when the comparisons it skips outweigh that overhead: exact search grows with N, HNSW roughly with log N, so at millions of vectors HNSW wins; at 42,323 it doesn't.
+
+**Misses go both ways:** at 300, 10 questions got a worse hybrid MRR and 3 a better one (a missed passage that had ranked above the right one moves it up), so a net change can hide swaps.
