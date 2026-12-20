@@ -10,7 +10,7 @@ import time
 import numpy as np
 
 
-def top_passages(piece_rows, owner, passage_ids, k):
+def top_passages(piece_rows, owner, passage_ids, k) -> list[list[int]]:
     """For each question's piece row (best first, -1 = no more), the first k distinct passage ids."""
     results = []
     for row in piece_rows:
