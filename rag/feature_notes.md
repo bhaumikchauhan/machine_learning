@@ -271,3 +271,21 @@ FAISS `IndexHNSWFlat` (32 links per piece, build list 40; built in 2.4 s, 4 laye
 **Why slower with fewer comparisons:** HNSW computed 4,608 (list 300) to 16,885 (list 2,000) distances per question against exact's 42,323, yet took 3 to 13 times as long. Exact search is one matrix multiplication over all questions: vectors read in order, each loaded piece reused across many questions, vectorised by BLAS. HNSW handles one question at a time, jumping to scattered vectors and updating its lists between jumps, so the CPU mostly waits for memory. An index pays off only when the comparisons it skips outweigh that overhead: exact search grows with N, HNSW roughly with log N, so at millions of vectors HNSW wins; at 42,323 it doesn't.
 
 **Misses go both ways:** at 300, 10 questions got a worse hybrid MRR and 3 a better one (a missed passage that had ranked above the right one moves it up), so a net change can hide swaps.
+
+## 34. IVF rejected: exact search stays (vector databases, step V4; 2026-12-20)
+
+FAISS `IndexIVFFlat`: k-means on the pieces into 256 clusters (built in 0.4 s; pieces per cluster median 157, from 3 to 507), the number of clusters searched (`nprobe`) swept 1 to 64. On the 3,903 dev questions, against exact search (0.11 ms per question in this run):
+
+| nprobe | Recall@100 | ms per question | MRR@10 MedCPT | MRR@10 hybrid | Hybrid worse / better | Passes (≥ 0.8654) |
+|---|---|---|---|---|---|---|
+| 1 | 0.352 | 0.02 | 0.544 | 0.697 | 1,087 / 191 | ❌ |
+| 2 | 0.489 | 0.03 | 0.631 | 0.749 | 770 / 186 | ❌ |
+| 4 | 0.616 | 0.05 | 0.691 | 0.788 | 520 / 139 | ❌ |
+| 8 | 0.730 | 0.12 | 0.730 | 0.825 | 297 / 118 | ❌ |
+| 16 | 0.832 | 0.20 | 0.758 | 0.849 | 157 / 88 | ❌ |
+| 32 | 0.911 | 0.40 | 0.773 | 0.860 | 70 / 53 | ❌ |
+| 64 | 0.965 | 0.80 | 0.781 | 0.864 | 23 / 24 | ❌ |
+
+**Decision (rule of decision 32):** no setting passes; the only ones faster than exact (nprobe ≤ 4) lose 0.08 to 0.17 of hybrid MRR. Exact search stays. The user's prediction (no setting both passes and beats exact) was right.
+
+**Why it misses so much:** a question's 100 nearest pieces are spread over several clusters; k-means borders don't follow any one question's neighbourhood, so the nearest cluster alone holds about a third of them (recall 0.35), and with few clusters searched many questions get fewer than 100 passages at all. Recall nears 1 only when a large share of the clusters is scanned, and by then (64 of 256) it is 8 times slower than exact search. HNSW (decision 33) lost much less at the same recall cost in time.
