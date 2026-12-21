@@ -23,3 +23,7 @@ Over the last year, a GROCERY I series sells 4,620 a day on average and a BABY C
 ### 5. Same-day transactions are not a feature
 
 `transactions.csv` ends on 2017-08-15 and has no rows for the 16 test days. On the validation folds it would be present (the folds are inside the training period), so it would give a good CV score that the test can't reproduce: leakage across time. Past transactions are allowed only if they are older than the window's first day (same question as the lags in step 6).
+
+### 6. Oil prices inside the window are allowed (Kaggle's data has them)
+
+`oil.csv` runs to 2017-08-31, so it covers the test days, and every fold's window too. A real forecast made on 2017-08-15 wouldn't know the price on 08-25. The user chose to use them anyway, since Kaggle provides them: folds and test then see the same kind of data, so CV still predicts the Kaggle score. The cost: as built, the model can't run for real. A deployable version would use oil only up to the window's first day. The expected gain is small either way, because oil acts on sales slowly, through the economy.
