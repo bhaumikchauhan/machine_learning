@@ -19,3 +19,7 @@ train.csv has no rows for 2013–2016-12-25, because the stores are closed. Shif
 ### 4. The model is trained on log1p(sales)
 
 Over the last year, a GROCERY I series sells 4,620 a day on average and a BABY CARE series 0.25 (finding 3). Trained on raw sales, squared errors on the big families would swamp the loss, and the small families would be fitted badly. RMSLE weighs relative errors, so a small family counts as much as a big one. With log1p(sales) as the target, the training loss (squared error) is what Kaggle scores. It's log1p rather than log because 31% of rows are 0. Predictions go back with expm1 and are clipped at 0.
+
+### 5. Same-day transactions are not a feature
+
+`transactions.csv` ends on 2017-08-15 and has no rows for the 16 test days. On the validation folds it would be present (the folds are inside the training period), so it would give a good CV score that the test can't reproduce: leakage across time. Past transactions are allowed only if they are older than the window's first day (same question as the lags in step 6).
