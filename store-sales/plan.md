@@ -27,8 +27,8 @@ Branch `store-sales`, venv in `store-sales/venv` (pandas, LightGBM, statsmodels,
 
 ## Step 1: look at the data (Claude, `data_analysis.py`)
 
-1. **Dates:** first and last day, and missing days (any day absent for every series).
-2. **Series:** how many are all zeros or start late (zeros until a store opens or a family begins).
+1. **Dates:** first and last day, and missing days (any day absent for every series). **Result:** 1,684 days, each with all 1,782 rows (3,000,888 in all); only the four Christmas days 2013–2016 are absent. They are added as NaN (decision 2).
+2. **Series:** how many are all zeros or start late (zeros until a store opens or a family begins). **Result:** 31.3% of rows are 0. 53 series never sell, 805 start more than 30 days in (333 on 2014-01-02), and 57 have no sale in the last 30 days. Rows before the first sale are dropped from training (decision 3).
 3. **Sales:** scale per family, share of zero days, weekly and yearly patterns.
 4. **Extra files:** what each adds, how it joins, and which of its values are known for the test days. (A value not known then can't be a feature.)
 

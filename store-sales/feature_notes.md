@@ -7,3 +7,11 @@ Decisions and why, numbered, for [plan.md](plan.md). Task: forecast 16 days of s
 ### 1. Validation copies the test setup
 
 The test is the 16 consecutive days right after the training data ends, for all 1,782 series. So each validation fold is 16 consecutive days of all series, trained only on the days before it. Several windows rather than one, for two reasons. First, they cover more situations (holidays, promotions, oil moves). Second, they measure noise, so a gain between two models can be told apart from luck, fold by fold. The number of windows and their spacing are decided at step 2.
+
+### 2. Christmas rows are added as missing, and lags are taken by date
+
+train.csv has no rows for 2013–2016-12-25, because the stores are closed. Shifting a series by 7 rows would then reach 8 days back on the days after Christmas, which is a different weekday. That matters because sales follow the weekday (Sunday is about 1.6× Thursday). So each series goes on the full calendar first, and Christmas sales are NaN. A 0 would be true (nothing was sold), but it would drag the next week's lags and rolling means down for a closure that isn't demand. Filling it would mean training on made-up sales. LightGBM handles NaN, and rolling means skip it. Christmas rows aren't training targets, since Kaggle never asks for them.
+
+### 3. Rows before a series' first sale are not training rows
+
+805 series first sell more than 30 days after 2013-01-01: 333 of them on 2014-01-02 (families added to the records), others in groups of about 30 (new stores). Their earlier zeros mean "not on sale yet", not "no demand". As training rows they would teach the model that rows like these sell 0, which drags its forecasts down. Open for step 2: "first sale" must be found only from the days before each fold's window, or the training set would know a series starts selling inside the window.
