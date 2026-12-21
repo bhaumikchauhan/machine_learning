@@ -45,7 +45,7 @@ Refresher courses (Pluralsight): FastAPI Foundations (done), Python: Testing Str
 the /docs give the API
 https://credit-api.lemonocean-12436fd6.centralindia.azurecontainerapps.io
 
-### Phase 2: Transformers and LLMs 🟡
+### Phase 2: Transformers and LLMs ✅
 
 **Study first** (the transformer is new; the order goes from intuition to code to the library):
 
@@ -90,7 +90,7 @@ https://credit-api.lemonocean-12436fd6.centralindia.azurecontainerapps.io
   6. Hugging Face cookbook, "RAG Evaluation" notebook: a test set of questions built by an LLM, and answers judged by an LLM, with open-source models.
 
   **The RAG project ✅ 2026-12-16** ([plan](rag/plan.md)): rag-mini-bioasq (40,181 PubMed abstracts). BM25, MedCPT, an RRF hybrid (kept) and a cross-encoder reranker (rejected), compared on MRR@10 over 10 folds; answers by Haiku 5.5 judged by Claude Code. Test: MRR@10 0.876, 77.6% of answers correct. Search was exact (a dot product over all passages), so no vector database was needed.
-- **Vector databases:** they store the embeddings and find the nearest neighbours fast, using approximate indexes such as HNSW. Learn with FAISS, then build with pgvector (Postgres). Qdrant, Chroma and Pinecone are worth knowing by name. The distance ideas are the same as in clustering.
+- **Vector databases:** they store the embeddings and find the nearest neighbours fast, using approximate indexes such as HNSW. Learn with FAISS, then build with pgvector (Postgres). Qdrant, Chroma and Pinecone are worth knowing by name. The distance ideas are the same as in clustering. ✅ 2026-12-21 ([plan](rag/plan.md), section "Vector databases"): on the RAG project's 42,323 MedCPT vectors, FAISS HNSW and IVF and pgvector's HNSW (Postgres in Docker) compared with exact search on recall@100, the hybrid's MRR@10 and time; none passed the pre-written rule, and at this size exact FAISS search was also the fastest. Qdrant, Chroma and Pinecone not tried.
 - **Evaluation:** a test set of questions; check whether the right chunks were retrieved and whether the answers are faithful to them. ✅ 2026-12-16 in the RAG project: MRR@10 for retrieval, an LLM judge against reference answers with its noise measured, floor and ceiling baselines.
 - **Run a good reasoning model locally:** use llama.cpp or Ollama to run an open-source reasoning model (e.g. DeepSeek-R1 or QwQ) on the local machine; observe the chain-of-thought output and compare quality vs a closed API model. ✅ 2026-12-08 ([plan](prompting/plan_prompting.md), "Next: a local open-weight model"): Qwen3.5 9B fully on the GPU (72 tokens/s, schema held on the tweets; the comparison with Haiku skipped as not worth 5¼ hours), and Qwen4 35B-A3B, three times the GPU's memory, at 30 tokens/s with Ollama's layer split. Used as a study helper on lecture transcripts.
 

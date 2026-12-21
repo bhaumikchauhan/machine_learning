@@ -68,3 +68,19 @@ The credit risk API ([credit-api/](credit-api/README.md)) serves the Give Me Som
 | Databricks Free Edition (managed MLflow, Unity Catalog) | https://docs.databricks.com |
 | GitHub Actions: workflows, secrets, environments, OIDC | https://docs.github.com/en/actions |
 | Azure Container Registry and Azure Container Apps | https://learn.microsoft.com/azure/container-apps |
+
+## 7. LLM applications: prompting, RAG and vector search
+
+The rest of Phase 2: prompting an LLM, running one locally, retrieval-augmented generation and vector search, in the order studied. Notes in [prompting/](prompting/plan_prompting.md) and [rag/](rag/plan.md); concepts in [concepts.md](concepts.md) under "Prompting a language model", "Running a model locally" and "Retrieval and RAG".
+
+| Resource | Source | Link |
+|---|---|---|
+| Prompt Engineering Interactive Tutorial (started; replaced by our own course in `prompting/` because its 2024 code no longer runs on current models) | GitHub, Anthropic | https://github.com/anthropics/prompt-eng-interactive-tutorial |
+| Claude API documentation: messages, structured outputs, prompt caching, token counting | Anthropic | https://platform.claude.com/docs |
+| Ollama, running Qwen models locally | ollama.com | https://ollama.com |
+| Retrieval Augmented Generation (RAG), 5 modules with labs (Zain Hasan) | Coursera, DeepLearning.AI | https://www.coursera.org/learn/retrieval-augmented-generation-rag |
+| rag-mini-bioasq, the dataset (CC BY 2.5) | Hugging Face, enelpol | https://huggingface.co/datasets/enelpol/rag-mini-bioasq |
+| rank_bm25, BM25 in Python | GitHub | https://github.com/dorianbrown/rank_bm25 |
+| MedCPT: query, article and cross-encoder models for biomedical retrieval | GitHub, NCBI | https://github.com/ncbi/MedCPT |
+| FAISS: exact, HNSW and IVF indexes | GitHub wiki, Meta | https://github.com/facebookresearch/faiss/wiki |
+| pgvector: vector search in Postgres | GitHub | https://github.com/pgvector/pgvector |
