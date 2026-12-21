@@ -1,0 +1,67 @@
+# Store Sales: the plan
+
+Kaggle's "Store Sales – Time Series Forecasting": daily sales of Corporación Favorita (Ecuador). The task is to forecast **16 days** (2017-08-16 to 08-31) for **1,782 series** (54 stores × 33 product families). It is scored by **RMSLE**, the RMSE on log(1 + sales).
+
+- **Data:** `kaggle/` (not in git). `train.csv`: one row per series per day, 2013-01-01 to 2017-08-15, with `sales` and `onpromotion`. `test.csv`: 28,512 rows (1,782 × 16), with `onpromotion` but no `sales`. Extra files: `stores.csv`, `oil.csv`, `holidays_events.csv`, `transactions.csv`. Submission: `id,sales`.
+- **Why this problem** (roadmap phase 3): it teaches validation over time, features that use only what is known at prediction time, forecasting several days ahead, and many series at once.
+- **Who writes what:** **the user** writes the folds, the CV loop, the baselines, the features, the models and the keep rule. **Claude** writes the data analysis, plots and helpers, and reviews.
+- **Layout:** `data_analysis.py` (Claude's), notebooks or scripts for the user's steps, `feature_notes.md` (each decision and why).
+- **Commits:** one per step, with its notes; new concepts go into `concepts.md`.
+
+## Summary
+
+| Step | What | Prediction | Result |
+|---|---|---|---|
+| 1 | Look at the data | – | |
+| 2 | Folds over time | – | |
+| 3 | Trivial model (all zeros) | worked out by hand | |
+| 4 | Baselines | | |
+| 5 | Keep rule | – | |
+| 6 | LightGBM on lag features | | |
+| 7 | Classical methods (ETS, ARIMA) | | |
+| 8 | Kaggle submission | written first | |
+
+## Step 0: setup ✅
+
+Branch `store-sales`, venv in `store-sales/venv` (pandas, LightGBM, statsmodels, scikit-learn), data in `kaggle/`.
+
+## Step 1: look at the data (Claude, `data_analysis.py`)
+
+1. **Dates:** first and last day, and missing days (any day absent for every series).
+2. **Series:** how many are all zeros or start late (zeros until a store opens or a family begins).
+3. **Sales:** scale per family, share of zero days, weekly and yearly patterns.
+4. **Extra files:** what each adds, how it joins, and which of its values are known for the test days. (A value not known then can't be a feature.)
+
+**Check:** the user reads each finding before step 2.
+
+## Step 2: folds over time (user)
+
+1. **Windows:** 16 consecutive days for all 1,782 series. The first ends on 2017-08-15, and the others step back from it. Each fold trains only on the days before its window (expanding). Decide how many windows and how far apart, and write the reason in `feature_notes.md`.
+2. **Saved:** the window dates go in one place, read by every model, so all of them are scored on the same folds.
+3. **Scoring:** RMSLE per fold, plus the mean and spread.
+
+**Check:** no training day is on or after its window's first day; every window has 1,782 × 16 rows.
+
+## Step 3: trivial model (user)
+
+Predict 0 for every row. Its RMSLE can be worked out by hand from the validation sales, so the CV must print the same number.
+
+## Step 4: baselines (user)
+
+Last value, the same day last week, and a moving average. Record the fold scores and the spread, which is the noise the keep rule has to beat.
+
+## Step 5: keep rule (user)
+
+Written before any change is tried: minimum mean gain, share of folds won, and how ties count.
+
+## Step 6: LightGBM on lag features (user)
+
+One model for all series or one per series. Features: lags, rolling means, day of week, month, holidays and promotions. Open question to answer first: which lags exist for the 16th day of a window?
+
+## Step 7: classical methods (user, short)
+
+Exponential smoothing and ARIMA on a few series, compared with the baselines and LightGBM on the same folds.
+
+## Step 8: Kaggle submission
+
+At a milestone only: the expected score written first, then submitted on the user's yes.
