@@ -289,3 +289,22 @@ FAISS `IndexIVFFlat`: k-means on the pieces into 256 clusters (built in 0.4 s; p
 **Decision (rule of decision 32):** no setting passes; the only ones faster than exact (nprobe ≤ 4) lose 0.08 to 0.17 of hybrid MRR. Exact search stays. The user's prediction (no setting both passes and beats exact) was right.
 
 **Why it misses so much:** a question's 100 nearest pieces are spread over several clusters; k-means borders don't follow any one question's neighbourhood, so the nearest cluster alone holds about a third of them (recall 0.35), and with few clusters searched many questions get fewer than 100 passages at all. Recall nears 1 only when a large share of the clusters is scanned, and by then (64 of 256) it is 8 times slower than exact search. HNSW (decision 33) lost much less at the same recall cost in time.
+
+## 35. pgvector: the index beats the database's own exact search, but exact FAISS stays (vector databases, step V5; 2026-12-21)
+
+Postgres 17 with pgvector 1.0.0 in Docker (`pgvector/compose.yml`, local only, no password). Table `pieces` (`row`, `passage_id`, `embedding vector(768)`), 42,323 rows loaded by binary COPY in 0.7 s; HNSW index on inner product with pgvector's defaults (16 links, build list 64) built in 17.1 s. One query per question (`ORDER BY embedding <#> question LIMIT 300`); Postgres's exact search is the same query with index scans off (a full scan and sort). Its results matched FAISS's exact lists for 4,010 of 4,012 questions (2 rank-100 rounding ties; hybrid unchanged on every question). On the 3,903 dev questions:
+
+| ef_search | Recall@100 | ms per question | MRR@10 MedCPT | MRR@10 hybrid | Hybrid worse / better | Passes (≥ 0.8654) |
+|---|---|---|---|---|---|---|
+| FAISS exact | 1.0000 | 0.09 | 0.7848 | 0.8659 | – | ✅ |
+| Postgres exact | 1.0000 | 89.1 | 0.7848 | 0.8659 | 0 / 0 | ✅ |
+| 300 | 0.9747 | 6.4 | 0.7802 | 0.8639 | 17 / 6 | ❌ |
+| 400 | 0.9831 | 7.4 | 0.7813 | 0.8643 | 15 / 4 | ❌ |
+| 600 | 0.9908 | 9.4 | 0.7827 | 0.8652 | 6 / 1 | ❌ |
+| 1,000 | 0.9962 | 12.9 | 0.7839 | 0.8653 | 4 / 0 | ❌ |
+
+**The user's prediction was right, for the right reason:** inside Postgres the index is 7 to 14 times faster than Postgres's own exact search, because there exact search is also one question at a time (every row read, then sorted, with no batched multiplication), so skipping most rows wins; in FAISS, exact search was a batched matrix multiplication and the index lost (decision 33).
+
+**Decision (rule of decision 32):** no setting passes (best 0.8653 at 1,000, pgvector's maximum), and every one is slower than FAISS's exact search, so exact FAISS search stays. With half FAISS's links (16 vs 32), pgvector's graph kept less at the same list size (recall 0.975 vs 0.981 at 300).
+
+**What the database adds** is not speed here but storage: the vectors and their passage ids in one table that survives restarts, takes inserts and deletes, and any client can query, with filters on other columns in the same SQL.
