@@ -621,6 +621,18 @@ All three are inference tools. Training still runs with PyTorch directly (or a f
 
 **What an LLM call costs, by token kind.** Count input, cache write, cache read and output separately: they're priced very differently (Opus 5.5 per million: $4 input, $8 one-hour cache write, $0.20 cache read, $20 output). A cache read covers only the part identical from the start of the prompt; anything after the first difference is new. In one-off calls (a judge), whatever is written to the cache after the shared part is never read back, so it is pure overhead, and can be the largest cost. Thinking is part of output. *RAG judge via `claude -p`: 2,636 read (Claude Code's prompt, judge prompt, schema), ~924 written (question and answers), 278 output; the cache write was 55% of the $0.0135 per call; 100 calls ≈ 11% of a 5-hour plan session.*
 
+## Time series
+
+**Validation over time copies the test.** A fold's validation part is a stretch of days shaped like the test (same length, all series, right after its training days), and it trains only on days before it. Shuffled folds would put the future in training. Several windows, stepped back in time, cover more situations and measure the noise, so two models can be compared fold by fold. *SS: 16-day windows of all 1,782 series.*
+
+**Lag by date, not by row.** "Sales 7 days ago" taken as a 7-row shift is wrong wherever a day is missing: after a missing Christmas it reaches 8 days back, a different weekday. Put each series on the full calendar first; the missing day becomes a row of its own (NaN if it was a closure, not demand). *SS: Christmas 2013–2016 absent; Sunday sells 1.6× Thursday.*
+
+**A feature must exist at prediction time.** Ask of every column: on the day the forecast is made, is this value known for the days being forecast? Validation folds sit inside the history, so a column that's missing for the test is still present there: CV looks great and the test can't reproduce it. Some values are known only because the dataset was assembled later (future oil prices); they work on Kaggle but not in a real forecast. *SS: transactions end on the last training day; oil runs into the test window (used, decision 6).*
+
+**Zeros that mean "not yet" are not training rows.** A series' zeros before its first sale say the store or family wasn't there, not that demand was 0; as training rows they pull forecasts down. A long run of zeros at the end is a real signal, though: a hard "forecast 0" rule saves little when right and costs more when the series comes back, so it is tested on the folds. *SS: 805 late starters, 57 stopped.*
+
+**Train on the metric's scale.** When the score is RMSLE, training with squared error on log1p(target) makes the training loss the score itself; on raw values the biggest series dominate the loss. log1p, not log, when zeros exist; convert back with expm1 and clip at 0. *SS: family means 4,620 to 0.25 a series-day. HP did the same with log(price).*
+
 ## Reinforcement learning
 
 **State-action value function Q(s, a).** The return if you start in state s, take action a once, then behave optimally. Forcing only the first action makes actions comparable: everything after it is the same (optimal), so Q(s, left) vs Q(s, right) judges just that first step. The best action is argmax_a Q(s, a), and the best return is max_a Q(s, a). In real RL the policy isn't known: Q is learned first and the policy is read off it. *RL, γ = 0.5: Q(2, right) = 12.5 although right is the wrong move from 2; Q(3, right) = 100 × 0.5⁴ = 6.25 (3 → 4 → 3 → 2 → 1).*
