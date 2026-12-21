@@ -27,3 +27,7 @@ Over the last year, a GROCERY I series sells 4,620 a day on average and a BABY C
 ### 6. Oil prices inside the window are allowed (Kaggle's data has them)
 
 `oil.csv` runs to 2017-08-31, so it covers the test days, and every fold's window too. A real forecast made on 2017-08-15 wouldn't know the price on 08-25. The user chose to use them anyway, since Kaggle provides them: folds and test then see the same kind of data, so CV still predicts the Kaggle score. The cost: as built, the model can't run for real. A deployable version would use oil only up to the window's first day. The expected gain is small either way, because oil acts on sales slowly, through the economy.
+
+### 7. Holidays are joined by date and location
+
+`holidays_events.csv` has a `locale`: National (174 rows, every store), Regional (24, `locale_name` is a state), Local (152, `locale_name` is a city). Joined by date alone, a local holiday would flag all 54 stores. The test window's only holiday is local (Ambato, 2017-08-24, stores 23 and 50). So national holidays join on date; regional ones on date + `stores.state`; local ones on date + `stores.city`. How to encode them (one column per type, or one flag) is left for step 6, along with the 12 rows marked `transferred` (the day off moved to another date).

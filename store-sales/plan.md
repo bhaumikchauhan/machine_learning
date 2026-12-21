@@ -12,7 +12,7 @@ Kaggle's "Store Sales – Time Series Forecasting": daily sales of Corporación 
 
 | Step | What | Prediction | Result |
 |---|---|---|---|
-| 1 | Look at the data | – | |
+| 1 | Look at the data | – | decisions 2–7 |
 | 2 | Folds over time | – | |
 | 3 | Trivial model (all zeros) | worked out by hand | |
 | 4 | Baselines | | |
@@ -30,7 +30,7 @@ Branch `store-sales`, venv in `store-sales/venv` (pandas, LightGBM, statsmodels,
 1. **Dates:** first and last day, and missing days (any day absent for every series). **Result:** 1,684 days, each with all 1,782 rows (3,000,888 in all); only the four Christmas days 2013–2016 are absent. They are added as NaN (decision 2).
 2. **Series:** how many are all zeros or start late (zeros until a store opens or a family begins). **Result:** 31.3% of rows are 0. 53 series never sell, 805 start more than 30 days in (333 on 2014-01-02), and 57 have no sale in the last 30 days. Rows before the first sale are dropped from training (decision 3).
 3. **Sales:** scale per family, share of zero days, weekly and yearly patterns. **Result:** over the last year, the family means range from 4,620 (GROCERY I) to 0.25 (BABY CARE) a series-day, 18,700× apart. The target is log1p(sales) (decision 4). Weekly pattern: Sunday is 1.29× the average day and Thursday 0.79×.
-4. **Extra files:** what each adds, how it joins, and which of its values are known for the test days. (A value not known then can't be a feature.)
+4. **Extra files:** what each adds, how it joins, and which of its values are known for the test days. (A value not known then can't be a feature.) **Result:** transactions end on 2017-08-15, so same-day values are out (decision 5). Oil runs to 08-31 and is used (decision 6). Holidays run to 2017-12 and are joined by date and location (decision 7); the test window has one, a local holiday in Ambato on 08-24. `onpromotion` is in test.csv.
 
 **Check:** the user reads each finding before step 2.
 
