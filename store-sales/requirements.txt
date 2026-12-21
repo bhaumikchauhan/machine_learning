@@ -1,0 +1,9 @@
+# uv venv venv --python 3.11; $env:UV_CACHE_DIR="D:\uv-cache"; uv pip install --python venv\Scripts\python.exe -r requirements.txt
+numpy
+pandas
+pyarrow
+matplotlib
+ipykernel
+scikit-learn
+lightgbm
+statsmodels
