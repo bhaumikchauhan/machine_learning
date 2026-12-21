@@ -36,7 +36,7 @@ Branch `store-sales`, venv in `store-sales/venv` (pandas, LightGBM, statsmodels,
 
 ## Step 2: folds over time (user)
 
-1. **Windows:** 16 consecutive days for all 1,782 series. The first ends on 2017-08-15, and the others step back from it. Each fold trains only on the days before its window (expanding). Decide how many windows and how far apart, and write the reason in `feature_notes.md`.
+1. **Windows:** 16 consecutive days for all 1,782 series. The first ends on 2017-08-15, and the others step back from it. Each fold trains only on the days before its window (expanding). Decide how many windows and how far apart, and write the reason in `feature_notes.md`. **Chosen:** 8 back to back, 2017-04-10 to 08-15 (decision 1).
 2. **Saved:** the window dates go in one place, read by every model, so all of them are scored on the same folds.
 3. **Scoring:** RMSLE per fold, plus the mean and spread.
 
