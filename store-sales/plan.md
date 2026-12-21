@@ -29,7 +29,7 @@ Branch `store-sales`, venv in `store-sales/venv` (pandas, LightGBM, statsmodels,
 
 1. **Dates:** first and last day, and missing days (any day absent for every series). **Result:** 1,684 days, each with all 1,782 rows (3,000,888 in all); only the four Christmas days 2013–2016 are absent. They are added as NaN (decision 2).
 2. **Series:** how many are all zeros or start late (zeros until a store opens or a family begins). **Result:** 31.3% of rows are 0. 53 series never sell, 805 start more than 30 days in (333 on 2014-01-02), and 57 have no sale in the last 30 days. Rows before the first sale are dropped from training (decision 3).
-3. **Sales:** scale per family, share of zero days, weekly and yearly patterns.
+3. **Sales:** scale per family, share of zero days, weekly and yearly patterns. **Result:** over the last year, the family means range from 4,620 (GROCERY I) to 0.25 (BABY CARE) a series-day, 18,700× apart. The target is log1p(sales) (decision 4). Weekly pattern: Sunday is 1.29× the average day and Thursday 0.79×.
 4. **Extra files:** what each adds, how it joins, and which of its values are known for the test days. (A value not known then can't be a feature.)
 
 **Check:** the user reads each finding before step 2.
@@ -57,6 +57,8 @@ Written before any change is tried: minimum mean gain, share of folds won, and h
 ## Step 6: LightGBM on lag features (user)
 
 One model for all series or one per series. Features: lags, rolling means, day of week, month, holidays and promotions. Open question to answer first: which lags exist for the 16th day of a window?
+
+Experiment: a hard override (no sale in the last N days, so forecast 0, with N found per fold from the days before the window) vs the model alone. It saves a little when a series stays at 0 and costs more when one comes back, so it's judged on the folds. Background: 53 series never sell, and 57 have had no sale in the last 30 days (finding 2).
 
 ## Step 7: classical methods (user, short)
 

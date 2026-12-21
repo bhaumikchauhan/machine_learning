@@ -48,7 +48,19 @@ def zero_series(train: pd.DataFrame) -> None:
     print(f"share of all rows with sales == 0: {(train['sales'] == 0).mean():.1%}")
 
 
-FINDINGS = {"dates": dates, "zeros": zero_series}
+def scale(train: pd.DataFrame) -> None:
+    """Finding 3: how big sales are per family, over the last year."""
+    recent = train[train["date"] > train["date"].max() - pd.Timedelta(days=365)]
+    per_family = recent.groupby("family")["sales"].agg(
+        mean_per_series_day="mean", zero_share=lambda s: (s == 0).mean())
+    per_family = per_family.sort_values("mean_per_series_day", ascending=False)
+    pd.set_option("display.width", 120)
+    print(per_family.round(2).to_string())
+    print(f"\nlargest / smallest non-zero family mean: "
+          f"{per_family['mean_per_series_day'].max() / per_family['mean_per_series_day'][per_family['mean_per_series_day'] > 0].min():,.0f}x")
+
+
+FINDINGS = {"dates": dates, "zeros": zero_series, "scale": scale}
 
 if __name__ == "__main__":
     name = sys.argv[1] if len(sys.argv) > 1 else "dates"

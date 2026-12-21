@@ -15,3 +15,7 @@ train.csv has no rows for 2013–2016-12-25, because the stores are closed. Shif
 ### 3. Rows before a series' first sale are not training rows
 
 805 series first sell more than 30 days after 2013-01-01: 333 of them on 2014-01-02 (families added to the records), others in groups of about 30 (new stores). Their earlier zeros mean "not on sale yet", not "no demand". As training rows they would teach the model that rows like these sell 0, which drags its forecasts down. Open for step 2: "first sale" must be found only from the days before each fold's window, or the training set would know a series starts selling inside the window.
+
+### 4. The model is trained on log1p(sales)
+
+Over the last year, a GROCERY I series sells 4,620 a day on average and a BABY CARE series 0.25 (finding 3). Trained on raw sales, squared errors on the big families would swamp the loss, and the small families would be fitted badly. RMSLE weighs relative errors, so a small family counts as much as a big one. With log1p(sales) as the target, the training loss (squared error) is what Kaggle scores. It's log1p rather than log because 31% of rows are 0. Predictions go back with expm1 and are clipped at 0.
