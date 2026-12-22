@@ -13,7 +13,7 @@ Kaggle's "Store Sales – Time Series Forecasting": daily sales of Corporación 
 | Step | What | Prediction | Result |
 |---|---|---|---|
 | 1 | Look at the data | – | decisions 2–7 |
-| 2 | Folds over time | – | |
+| 2 | Folds over time | – | 8 windows, checks pass |
 | 3 | Trivial model (all zeros) | worked out by hand | |
 | 4 | Baselines | | |
 | 5 | Keep rule | – | |
@@ -40,7 +40,7 @@ Branch `store-sales`, venv in `store-sales/venv` (pandas, LightGBM, statsmodels,
 2. **Saved:** the window dates go in one place, read by every model, so all of them are scored on the same folds.
 3. **Scoring:** RMSLE per fold, plus the mean and spread.
 
-**Check:** no training day is on or after its window's first day; every window has 1,782 × 16 rows.
+**Check:** no training day is on or after its window's first day; every window has 1,782 × 16 rows. **Result:** all asserts pass for the 8 folds. Fold 0's training data is 2013-01-01 to 2017-04-09 (2,772,792 rows) and its window 04-10 to 04-25 (28,512). `folds.csv`, `folds.py`.
 
 ## Step 3: trivial model (user)
 
