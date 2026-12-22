@@ -35,3 +35,7 @@ Over the last year, a GROCERY I series sells 4,620 a day on average and a BABY C
 ### 7. Holidays are joined by date and location
 
 `holidays_events.csv` has a `locale`: National (174 rows, every store), Regional (24, `locale_name` is a state), Local (152, `locale_name` is a city). Joined by date alone, a local holiday would flag all 54 stores. The test window's only holiday is local (Ambato, 2017-08-24, stores 23 and 50). So national holidays join on date; regional ones on date + `stores.state`; local ones on date + `stores.city`. How to encode them (one column per type, or one flag) is left for step 6, along with the 12 rows marked `transferred` (the day off moved to another date).
+
+### 8. The scorer logs negative predictions, then clips them at 0
+
+Sales can't be negative, and a model on the log scale can still output slightly below 0 after expm1 (−0.1 → −0.095). `rmsle` also scores models not trained on the log scale. So it reports how many predictions are negative and how far below 0 they go, then clips them at 0 before scoring. Silent clipping would hide a model that keeps going negative; raising an error would stop every run over a tiny −0.01.

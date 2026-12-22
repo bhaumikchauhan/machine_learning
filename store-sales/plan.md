@@ -14,7 +14,7 @@ Kaggle's "Store Sales – Time Series Forecasting": daily sales of Corporación 
 |---|---|---|---|
 | 1 | Look at the data | – | decisions 2–7 |
 | 2 | Folds over time | – | 8 windows, checks pass |
-| 3 | Trivial model (all zeros) | worked out by hand | |
+| 3 | Trivial model (all zeros) | worked out by hand | 4.414 ± 0.029, matches by hand |
 | 4 | Baselines | | |
 | 5 | Keep rule | – | |
 | 6 | LightGBM on lag features | | |
@@ -45,6 +45,8 @@ Branch `store-sales`, venv in `store-sales/venv` (pandas, LightGBM, statsmodels,
 ## Step 3: trivial model (user)
 
 Predict 0 for every row. Its RMSLE can be worked out by hand from the validation sales, so the CV must print the same number.
+
+**Result:** RMSLE₀ = √(mean of log1p(actual)²). The CV (`02_baselines.ipynb`: `rmsle`, `run_cv`) and the direct hand-check agree on all 8 folds to 4 decimals: 4.3607, 4.4437, 4.4277, 4.4419, 4.3783, 4.4202, 4.4193, 4.4195. Mean 4.414, sd 0.029. The model gets the validation rows without `sales`, as test.csv gives them.
 
 ## Step 4: baselines (user)
 
