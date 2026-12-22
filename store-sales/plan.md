@@ -15,7 +15,7 @@ Kaggle's "Store Sales – Time Series Forecasting": daily sales of Corporación 
 | 1 | Look at the data | – | decisions 2–7 |
 | 2 | Folds over time | – | 8 windows, checks pass |
 | 3 | Trivial model (all zeros) | worked out by hand | 4.414 ± 0.029, matches by hand |
-| 4 | Baselines | | |
+| 4 | Baselines | same week day < moving avg < last value | 4-week weekday 0.506, 7-day MA 0.509, same day 0.576, last value 0.637 |
 | 5 | Keep rule | – | |
 | 6 | LightGBM on lag features | | |
 | 7 | Classical methods (ETS, ARIMA) | | |
@@ -51,6 +51,14 @@ Predict 0 for every row. Its RMSLE can be worked out by hand from the validation
 ## Step 4: baselines (user)
 
 Last value, the same day last week, and a moving average. Record the fold scores and the spread, which is the noise the keep rule has to beat.
+
+**Prediction (user):** same day last week is best, because sales on a given weekday vary little and other weekdays don't enter it. Last value is worst, because one day stands in for all seven weekdays. The moving average falls between them.
+
+**Result (first three):** last value 0.6366 ± 0.0614, same day last week 0.5755 ± 0.0684, 7-day moving average **0.5087** ± 0.0584. Last value is worst, as predicted. Its two worst folds (0: 0.776, 7: 0.659) are the two whose last training day is a Sunday, the biggest day, so every window day was over-forecast. Moving average beats same day last week, against the prediction: one day carries its own one-off noise, and here that costs more than losing the weekly pattern (variance beats bias).
+
+**Fourth baseline: same weekday, averaged over the last 4 weeks.** It keeps the weekly pattern and averages away the noise. k = 4 rather than 2, for less noise, at the cost of reacting more slowly to trends. **Prediction (user):** better than the 7-day moving average, because it removes the noise as the moving average does but keeps the weekly pattern, which the moving average loses by averaging all weekdays together.
+
+**Result:** same weekday over 4 weeks scores **0.5058** ± 0.0676, against 0.5087 for the moving average, and wins 4 of 8 folds (0, 4, 5, 6). The prediction holds on the mean, but only just. Its big loss is fold 1 (0.570 vs 0.490), caused by the 32 series of stores 22 and 52, which open on 2017-04-20. Fold 1's 4 weeks reach back to 03-29, so about 3 of those weeks are pre-opening zeros, and the forecast for those series is far too low (RMSLE 2.43 on them, against 0.51 for the moving average). Without them, the 4-week average also wins fold 1 (0.472 vs 0.489). In fold 0 the window itself contains the opening, so every baseline predicts 0 for those series (RMSLE 3.16 on them), which raises fold 0 for all models. This is decision 3 again: zeros before a series' first sale aren't demand, for baselines as well as for training rows. Fixing it is a change for the keep rule (step 5).
 
 ## Step 5: keep rule (user)
 
