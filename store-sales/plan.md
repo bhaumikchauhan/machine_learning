@@ -16,7 +16,7 @@ Kaggle's "Store Sales – Time Series Forecasting": daily sales of Corporación 
 | 2 | Folds over time | – | 8 windows, checks pass |
 | 3 | Trivial model (all zeros) | worked out by hand | 4.414 ± 0.029, matches by hand |
 | 4 | Baselines | same week day < moving avg < last value | 4-week weekday 0.506, 7-day MA 0.509, same day 0.576, last value 0.637 |
-| 5 | Keep rule | – | |
+| 5 | Keep rule | – | gain ≥ 0.01 and ≥ 0.5 SE, wins ≥ 6 of 8 |
 | 6 | LightGBM on lag features | | |
 | 7 | Classical methods (ETS, ARIMA) | | |
 | 8 | Kaggle submission | written first | |
@@ -63,6 +63,13 @@ Last value, the same day last week, and a moving average. Record the fold scores
 ## Step 5: keep rule (user)
 
 Written before any change is tried: minimum mean gain, share of folds won, and how ties count.
+
+**The rule (user, decision 9; `keep_rule` in `folds.py`):** a change is kept only if all of these hold, on the same 8 folds against the current model:
+1. **Mean gain ≥ 0.01 RMSLE.** RMSLE is on the log scale, so 0.01 is forecasts about 1% closer on a typical row. That's the smallest improvement worth an extra feature, more code or a slower model.
+2. **Mean gain ≥ 0.5 × the standard error of the fold-by-fold differences.** A light noise filter; parts 1 and 3 do most of the guarding.
+3. **It wins at least 6 of the 8 folds.** By luck alone that happens about 14% of the time (37 in 256). A tie counts as a loss.
+
+To check once LightGBM runs: its seed-to-seed noise should be well below 0.01. If it isn't, the number of seeds is decided before any change is tried.
 
 ## Step 6: LightGBM on lag features (user)
 

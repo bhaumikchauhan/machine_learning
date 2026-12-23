@@ -39,3 +39,7 @@ Over the last year, a GROCERY I series sells 4,620 a day on average and a BABY C
 ### 8. The scorer logs negative predictions, then clips them at 0
 
 Sales can't be negative, and a model on the log scale can still output slightly below 0 after expm1 (−0.1 → −0.095). `rmsle` also scores models not trained on the log scale. So it reports how many predictions are negative and how far below 0 they go, then clips them at 0 before scoring. Silent clipping would hide a model that keeps going negative; raising an error would stop every run over a tiny −0.01.
+
+### 9. The keep rule
+
+Written before any change was tried (plan.md step 5, `keep_rule` in `folds.py`). A change is kept only if its mean gain is at least 0.01 RMSLE and at least 0.5 × the standard error of the fold-by-fold differences, and it wins at least 6 of the 8 folds (a tie counts as a loss). Why 0.01: on the log scale it means forecasts about 1% closer, the smallest improvement worth the extra code. A first guess of 0.002 had no reason behind it and was replaced. Why 6 of 8: a change with no effect gets there by luck about 14% of the time, and the gain conditions cut that further. Why 0.5 SE: a light filter, since the other two parts carry most of the weight. For scale: the 4-week weekday average against the 7-day moving average gains 0.0029 and wins 4 of 8, so it would not be kept.
