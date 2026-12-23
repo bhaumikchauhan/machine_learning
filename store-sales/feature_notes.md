@@ -47,3 +47,7 @@ Written before any change was tried (plan.md step 5, `keep_rule` in `folds.py`).
 ### 10. LightGBM uses lags of 16 days or more (option A)
 
 At the cut-off, window day h knows sales only up to h days back, so day 16 knows nothing newer than `lag_16`. Options were: A, one model with lags ≥ 16 only; B, one model per window day (lags ≥ h); C, recursive (feed predictions back as lags); D, features computed as of the cut-off, with "days ahead". A was chosen first because it's the simplest to build and to check for leakage: ordinary per-row features, built once by shifting by date. Its cost is that early window days ignore their most recent 15 days. It still adds what no baseline has: the window days' promotions (known in advance) and holidays. B or D can be tried later as changes under the keep rule.
+
+### 11. One global model first, then per family, then per series
+
+Simplest first: one LightGBM for all 1,782 series, with store and family as features. A tree can still split on family, so groups can be treated differently. It also lets quiet series (BABY CARE: 86% zero days) borrow weekly and holiday patterns from busy ones. Later changes under the keep rule, in order of complexity: one model per family (33 models), then one per series (1,782, about 1,500 rows each). The user's earlier stock-returns project found a global model and per-stock models gave similar results.
