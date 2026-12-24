@@ -1,7 +1,7 @@
 """The validation windows (decision 1 in feature_notes.md), shared by every notebook.
 
 01_folds.ipynb builds folds.csv; later notebooks do:
-    from folds import load_folds, split
+    from folds import load_folds, split, rmsle, run_cv, keep_rule
 """
 from pathlib import Path
 
@@ -28,6 +28,40 @@ def split(train: pd.DataFrame, folds: pd.DataFrame, fold: int) -> tuple[pd.DataF
 
     return train_data, validation_data
 
+
+def rmsle(actual, predicted):
+    # sq((from 1 to n((log(predicted + 1) - log(actual + 1))^2))/n)
+
+    actual = np.asarray(actual)
+    predicted = np.asarray(predicted)
+
+    less_than_0_predicted = predicted[predicted < 0]
+
+    if len(less_than_0_predicted) > 0:
+        print("Negative value predicted. Clipping it to 0")
+        print(f"Number of negative predictions: {len(less_than_0_predicted)}")
+        print(f"Most negative value: {less_than_0_predicted.min()}")
+        predicted = np.maximum(predicted, 0)
+
+    log_actual = np.log1p(actual)
+    log_pred = np.log1p(predicted)
+    return np.sqrt(np.mean((log_pred - log_actual) ** 2))
+
+
+def run_cv(model, train, folds):
+    result = []
+    for fold in folds["fold"]:
+        train_data, validation_data = split(train, folds, fold)
+        val_data_without_sales = validation_data.drop(columns="sales")
+        preds = model(train_data, val_data_without_sales)
+        assert len(preds) == len(val_data_without_sales)
+        assert ~np.isnan(preds).any()
+        score = rmsle(validation_data["sales"], preds)
+        result.append({"fold" : fold, "rmsle" : score})
+
+    return pd.DataFrame(result)
+
+
 def keep_rule(
     base_fold_scores: list[float] | np.ndarray,
     cand_fold_scores: list[float] | np.ndarray,
@@ -46,7 +80,7 @@ def keep_rule(
     mean_gain = float(np.mean(base) - np.mean(cand))  # positive = better
     diff_std = float(np.std(diffs, ddof=1))
     diff_se = diff_std / np.sqrt(len(diffs))
-    win_rate = len(diffs < 0)
+    win_rate = len([x for x in diffs if x < 0])
 
     # Required gain clears both domain minimum and a fraction of fold noise
     required_gain = max(min_improvement, noise_factor * diff_se)
