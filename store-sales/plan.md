@@ -73,7 +73,7 @@ To check once LightGBM runs: its seed-to-seed noise should be well below 0.01. I
 
 ## Step 6: LightGBM on lag features (user)
 
-One model for all series or one per series: **global first**, then per family, then per series, as changes (decision 11). Features: lags, rolling means, day of week, month, holidays and promotions. Open question to answer first: which lags exist for the 16th day of a window? **Answer:** only `lag_16` and older, since day h knows sales only up to h days back. **Chosen:** one feature set with lags ≥ 16 (option A, decision 10).
+One model for all series or one per series: **global first**, then per family, then per series, as changes (decision 11). Holidays as two flags, `day_off` and `event` (decision 12); the first 42 days of history dropped from training (decision 13). Features: lags, rolling means, day of week, month, holidays and promotions. Open question to answer first: which lags exist for the 16th day of a window? **Answer:** only `lag_16` and older, since day h knows sales only up to h days back. **Chosen:** one feature set with lags ≥ 16 (option A, decision 10).
 
 Experiment: a hard override (no sale in the last N days, so forecast 0, with N found per fold from the days before the window) vs the model alone. It saves a little when a series stays at 0 and costs more when one comes back, so it's judged on the folds. Background: 53 series never sell, and 57 have had no sale in the last 30 days (finding 2).
 
