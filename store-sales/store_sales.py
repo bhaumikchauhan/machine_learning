@@ -1,7 +1,7 @@
 """The validation windows (decision 1 in feature_notes.md), shared by every notebook.
 
 01_folds.ipynb builds folds.csv; later notebooks do:
-    from folds import load_folds, split, rmsle, run_cv, keep_rule
+    from store_sales import load_folds, split, rmsle, run_cv, keep_rule
 """
 from pathlib import Path
 

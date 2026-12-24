@@ -10,7 +10,7 @@ The test is the 16 consecutive days right after the training data ends, for all 
 
 **Chosen (step 2): 8 windows back to back,** the newest ending on 2017-08-15 and the oldest starting on 2017-04-10. Each window trains on every day before its first day and forecasts all 16 days blind from that cut-off, as the test does. Reasons: the windows are recent, so they look like the test's conditions. 8 folds also give a real fold-by-fold comparison (4 would be too few to judge noise). Rejected: windows from earlier years' summers, which train on less data from before many stores and families existed. Also rejected: monthly windows over a year, whose far-off windows look least like the test. Known oddity: 32 series start selling on 2017-04-20, inside the oldest window (decision 3).
 
-Built in `01_folds.ipynb` and saved to `folds.csv` (`fold, start_date, end_date`; fold 0 is the oldest, so fold numbers follow time and each fold trains on more data than the one before). `split(train, folds, fold)` lives in `folds.py`, so every notebook uses the same split.
+Built in `01_folds.ipynb` and saved to `folds.csv` (`fold, start_date, end_date`; fold 0 is the oldest, so fold numbers follow time and each fold trains on more data than the one before). `split(train, folds, fold)` lives in `store_sales.py`, so every notebook uses the same split.
 
 ### 2. Christmas rows are added as missing, and lags are taken by date
 
@@ -42,7 +42,7 @@ Sales can't be negative, and a model on the log scale can still output slightly 
 
 ### 9. The keep rule
 
-Written before any change was tried (plan.md step 5, `keep_rule` in `folds.py`). A change is kept only if its mean gain is at least 0.01 RMSLE and at least 0.5 × the standard error of the fold-by-fold differences, and it wins at least 6 of the 8 folds (a tie counts as a loss). Why 0.01: on the log scale it means forecasts about 1% closer, the smallest improvement worth the extra code. A first guess of 0.002 had no reason behind it and was replaced. Why 6 of 8: a change with no effect gets there by luck about 14% of the time, and the gain conditions cut that further. Why 0.5 SE: a light filter, since the other two parts carry most of the weight. For scale: the 4-week weekday average against the 7-day moving average gains 0.0029 and wins 4 of 8, so it would not be kept.
+Written before any change was tried (plan.md step 5, `keep_rule` in `store_sales.py`). A change is kept only if its mean gain is at least 0.01 RMSLE and at least 0.5 × the standard error of the fold-by-fold differences, and it wins at least 6 of the 8 folds (a tie counts as a loss). Why 0.01: on the log scale it means forecasts about 1% closer, the smallest improvement worth the extra code. A first guess of 0.002 had no reason behind it and was replaced. Why 6 of 8: a change with no effect gets there by luck about 14% of the time, and the gain conditions cut that further. Why 0.5 SE: a light filter, since the other two parts carry most of the weight. For scale: the 4-week weekday average against the 7-day moving average gains 0.0029 and wins 4 of 8, so it would not be kept.
 
 ### 10. LightGBM uses lags of 16 days or more (option A)
 

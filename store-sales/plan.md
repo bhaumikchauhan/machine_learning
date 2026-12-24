@@ -40,7 +40,7 @@ Branch `store-sales`, venv in `store-sales/venv` (pandas, LightGBM, statsmodels,
 2. **Saved:** the window dates go in one place, read by every model, so all of them are scored on the same folds.
 3. **Scoring:** RMSLE per fold, plus the mean and spread.
 
-**Check:** no training day is on or after its window's first day; every window has 1,782 × 16 rows. **Result:** all asserts pass for the 8 folds. Fold 0's training data is 2013-01-01 to 2017-04-09 (2,772,792 rows) and its window 04-10 to 04-25 (28,512). `folds.csv`, `folds.py`.
+**Check:** no training day is on or after its window's first day; every window has 1,782 × 16 rows. **Result:** all asserts pass for the 8 folds. Fold 0's training data is 2013-01-01 to 2017-04-09 (2,772,792 rows) and its window 04-10 to 04-25 (28,512). `folds.csv`, `store_sales.py`.
 
 ## Step 3: trivial model (user)
 
@@ -64,7 +64,7 @@ Last value, the same day last week, and a moving average. Record the fold scores
 
 Written before any change is tried: minimum mean gain, share of folds won, and how ties count.
 
-**The rule (user, decision 9; `keep_rule` in `folds.py`):** a change is kept only if all of these hold, on the same 8 folds against the current model:
+**The rule (user, decision 9; `keep_rule` in `store_sales.py`):** a change is kept only if all of these hold, on the same 8 folds against the current model:
 1. **Mean gain ≥ 0.01 RMSLE.** RMSLE is on the log scale, so 0.01 is forecasts about 1% closer on a typical row. That's the smallest improvement worth an extra feature, more code or a slower model.
 2. **Mean gain ≥ 0.5 × the standard error of the fold-by-fold differences.** A light noise filter; parts 1 and 3 do most of the guarding.
 3. **It wins at least 6 of the 8 folds.** By luck alone that happens about 14% of the time (37 in 256). A tie counts as a loss.
