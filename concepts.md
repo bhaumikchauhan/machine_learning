@@ -633,6 +633,8 @@ All three are inference tools. Training still runs with PyTorch directly (or a f
 
 **Forecasting baselines: one day vs an average (bias and variance).** "Same day last week" keeps the weekly pattern but copies one day's one-off noise into the forecast; a 7-day average removes most of the noise but forecasts every weekday at the same level; the same weekday averaged over k weeks keeps both, at the cost of reacting more slowly to trends. Averages over a whole number of weeks (7, 14, 28 days) weigh every weekday equally. *SS: last value 0.637, same day last week 0.576, 7-day average 0.509, same weekday over 4 weeks 0.506. Last value's worst folds are those whose last training day is a Sunday.*
 
+**The blind spot of a forecast made h days ahead.** Rows whose features look the same get the average of what followed them, so a rare change loses to the common case: a series that stops selling keeps getting forecasts for the next h days, and a series that has just opened still gets forecast near 0, because its lags read the days before it existed. No feature can foresee a change inside the blind spot, and a flag set from the window's own sales is a leak. Features that describe history (such as days since the first sale) can still separate cases whose start is already in the past. *SS: h = 16; late starters vs long-stopped series.*
+
 **Train on the metric's scale.** When the score is RMSLE, training with squared error on log1p(target) makes the training loss the score itself; on raw values the biggest series dominate the loss. log1p, not log, when zeros exist; convert back with expm1 and clip at 0. *SS: family means 4,620 to 0.25 a series-day. HP did the same with log(price).*
 
 ## Reinforcement learning
