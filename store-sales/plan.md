@@ -80,6 +80,7 @@ Features: lags, rolling means, day of week, month, holidays and promotions. Open
 Possible later changes, after the first model has a score:
 - Lags that read days before a series' first sale set to NaN (late starters' first 42 days, decision 14).
 - **"Days since the series' first sale"**, counted as of the cut-off. Rows with identical features get the average of what followed, so the rare cases lose: a late starter's first weeks (all-zero lags, yet it sells) look like long-stopped series. This feature describes history, so it's known at the cut-off, and it separates young series from old ones. Not possible: a "stopped" or "open" flag for the window days. A stop inside the 16-day blind spot isn't known at the cut-off, and setting the flag from the window's sales would be a leak (decision 12's rule).
+- **Early stopping** instead of a fixed 100 trees (decision 15): per fold, hold back the last 16 training days, find the best tree count on them, then refit on all training days with that count. Random held-back rows would sit between training days of their own series, an easier test than a blind 16-day forecast.
 
 Experiment: a hard override (no sale in the last N days, so forecast 0, with N found per fold from the days before the window) vs the model alone. It saves a little when a series stays at 0 and costs more when one comes back, so it's judged on the folds. Background: 53 series never sell, and 57 have had no sale in the last 30 days (finding 2).
 
