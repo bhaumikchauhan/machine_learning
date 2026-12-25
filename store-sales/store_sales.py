@@ -85,8 +85,7 @@ def keep_rule(
     # Required gain clears both domain minimum and a fraction of fold noise
     required_gain = max(min_improvement, noise_factor * diff_se)
     keep = bool((mean_gain >= required_gain) and (win_rate >= min_win_rate))
-
-    return {
+    result = {
         "keep": keep,
         "mean_gain": mean_gain,
         "required_gain": required_gain,
@@ -95,3 +94,5 @@ def keep_rule(
         "cand_mean": float(np.mean(cand)),
         "diff_se": float(diff_se),
     }
+    print(f"keep rule: {result}")
+    return result
