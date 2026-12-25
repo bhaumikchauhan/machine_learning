@@ -17,7 +17,7 @@ Kaggle's "Store Sales – Time Series Forecasting": daily sales of Corporación 
 | 3 | Trivial model (all zeros) | worked out by hand | 4.414 ± 0.029, matches by hand |
 | 4 | Baselines | same week day < moving avg < last value | 4-week weekday 0.506, 7-day MA 0.509, same day 0.576, last value 0.637 |
 | 5 | Keep rule | – | gain ≥ 0.01 and ≥ 0.5 SE, wins ≥ 6 of 8 |
-| 6 | LightGBM on lag features | | |
+| 6 | LightGBM on lag features | none written before the first run; seed noise: the mean moves as much as one fold (~0.005) | global model **0.458** vs 0.506, 8/8 folds, kept; seed noise of the 8-fold mean: std 0.0003 |
 | 7 | Classical methods (ETS, ARIMA) | | |
 | 8 | Kaggle submission | written first | |
 
@@ -76,6 +76,20 @@ To check once LightGBM runs: its seed-to-seed noise should be well below 0.01. I
 One model for all series or one per series: **global first**, then per family, then per series, as changes (decision 11). Holidays as two flags, `day_off` and `event` (decision 12); the first 42 days of history dropped from training (decision 13). Series with no sale in a fold's training days: no training rows, forecast 0; stopped series kept (decision 14).
 
 Features: lags, rolling means, day of week, month, holidays and promotions. Open question to answer first: which lags exist for the 16th day of a window? **Answer:** only `lag_16` and older, since day h knows sales only up to h days back. **Chosen:** one feature set with lags ≥ 16 (option A, decision 10).
+
+**Result, global model (decision 15: defaults, 100 trees):** 0.458 against 0.506 for the best baseline, a gain of 0.048 (required 0.01; SE of the paired differences 0.012). Wins all 8 folds: **kept**. No prediction was written before this run.
+
+| Fold | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| LightGBM | 0.608 | 0.463 | 0.469 | 0.442 | 0.415 | 0.405 | 0.417 | 0.442 |
+| Best baseline | 0.618 | 0.570 | 0.521 | 0.495 | 0.445 | 0.425 | 0.443 | 0.531 |
+
+Fold 0 gains least (0.010). Store 52 opens on 2017-04-20, inside the window: both models forecast it 0 (no sale in training, decision 14), so its 528 rows score 3.108 for both. Without store 52, fold 0 is 0.441 vs 0.455 (gain 0.014).
+
+**Seed noise (section 7).** The seed isn't idle with the defaults: LightGBM chooses each column's bin edges from a random sample of 200,000 rows (`subsample_for_bin`), so a different seed gives different split points. (Check on fold 7: with the edges from all rows, seeds 42 and 100 score exactly the same.) Five seeds (10, 30, 42, 70, 100) on all 8 folds:
+- **Prediction:** the 8-fold mean moves about as much as one fold (~0.005), and fold 0 least.
+- **Result:** one fold moves by 0.001 to 0.006 (max − min; std 0.0005 to 0.0030, fold 7 most, fold 5 least, fold 0 in the middle). The 8-fold mean moves by only 0.0008 (std 0.0003): 0.4568 to 0.4576. Both parts of the prediction were wrong.
+- **So:** one seed per model is enough for the mean gain (noise ~0.0003 per model, against a required 0.01). The fold wins are less safe: a fold whose gain is under ~0.006 can flip with the seed.
 
 Possible later changes, after the first model has a score:
 - Lags that read days before a series' first sale set to NaN (late starters' first 42 days, decision 14).
