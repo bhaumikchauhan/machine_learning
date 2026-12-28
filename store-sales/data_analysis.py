@@ -93,9 +93,41 @@ def acf(train: pd.DataFrame, store: int = 44, family: str = "GROCERY I", out: st
     print(f"saved {out}")
 
 
-FINDINGS = {"dates": dates, "zeros": zero_series, "scale": scale, "acf": acf}
+def pacf(train: pd.DataFrame, store: int = 44, family: str = "GROCERY I", out: str = "pacf.png") -> None:
+    """Step 7: ACF vs PACF of one series' log1p(sales), last 365 days. The PACF needs no gaps, so the two
+    missing days (Christmas, New Year's Day) are filled by interpolation."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+
+    s = train[(train["store_nbr"] == store) & (train["family"] == family)].set_index("date")["sales"]
+    s = s[s.index > s.index.max() - pd.Timedelta(days=365)]
+    s = np.log1p(s.reindex(pd.date_range(s.index.min(), s.index.max(), freq="D")))
+    s[(s.index.month == 1) & (s.index.day == 1)] = np.nan
+    s = s.interpolate()
+    fig, axes = plt.subplots(2, 1, figsize=(9, 6), sharex=True)
+    plot_acf(s, ax=axes[0], lags=28, zero=False, title="", color="#3b6ea5",
+             vlines_kwargs={"colors": "#3b6ea5", "linewidth": 2})
+    plot_pacf(s, ax=axes[1], lags=28, zero=False, title="", method="ywm", color="#3b6ea5",
+              vlines_kwargs={"colors": "#3b6ea5", "linewidth": 2})
+    for ax, title in zip(axes, ["ACF: plain correlation with k days back",
+                                "PACF: what k days back adds once the days in between are known"]):
+        ax.set_title(title, loc="left", fontsize=10)
+        ax.set_ylim(-1, 1)
+        ax.set_xticks(range(0, 29, 7))
+        ax.grid(axis="y", color="#e5e5e5", linewidth=0.8)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+    axes[-1].set_xlabel("k (days back)")
+    fig.suptitle(f"Store {store}, {family}, log1p(sales) (shaded: within noise)", fontsize=11, x=0.01, ha="left")
+    fig.tight_layout()
+    fig.savefig(out, dpi=110)
+    print(f"saved {out}")
+
+
+FINDINGS = {"dates": dates, "zeros": zero_series, "scale": scale, "acf": acf, "pacf": pacf}
 
 if __name__ == "__main__":
     name = sys.argv[1] if len(sys.argv) > 1 else "dates"
     args = sys.argv[2:]
-    FINDINGS[name](load_train(), *([] if name != "acf" else [int(args[0]), args[1], args[2]] if len(args) == 3 else []))
+    FINDINGS[name](load_train(), *([] if name not in ("acf", "pacf") else [int(args[0]), args[1], args[2]] if len(args) == 3 else []))
