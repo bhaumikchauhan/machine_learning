@@ -1,4 +1,4 @@
-"""Step 1 of plan.md: look at the data, one finding at a time.
+"""Step 1 of plan.md: look at the data, one finding at a time (and step 7: the ACF plot).
 
 Run from store-sales/:  venv\\Scripts\\python.exe data_analysis.py dates
 """
@@ -60,8 +60,42 @@ def scale(train: pd.DataFrame) -> None:
           f"{per_family['mean_per_series_day'].max() / per_family['mean_per_series_day'][per_family['mean_per_series_day'] > 0].min():,.0f}x")
 
 
-FINDINGS = {"dates": dates, "zeros": zero_series, "scale": scale}
+def acf(train: pd.DataFrame, store: int = 44, family: str = "GROCERY I", out: str = "acf.png") -> None:
+    """Step 7: the ACF of one series' log1p(sales), as it is and after differencing (last 365 days)."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from statsmodels.graphics.tsaplots import plot_acf
+
+    s = train[(train["store_nbr"] == store) & (train["family"] == family)].set_index("date")["sales"]
+    s = s[s.index > s.index.max() - pd.Timedelta(days=365)]
+    s = np.log1p(s.reindex(pd.date_range(s.index.min(), s.index.max(), freq="D")))  # Christmas -> NaN
+    s[(s.index.month == 1) & (s.index.day == 1)] = np.nan  # stores closed: log1p 0 vs ~9 would swamp the correlations
+    versions = {
+        "log1p(sales)": s,
+        "minus 7 days ago": s - s.shift(7),
+        "minus 7 days ago, then minus yesterday": (s - s.shift(7)).diff(),
+    }
+    fig, axes = plt.subplots(len(versions), 1, figsize=(9, 8), sharex=True)
+    for ax, (title, series) in zip(axes, versions.items()):
+        plot_acf(series, ax=ax, lags=28, zero=False, title="", missing="conservative", color="#3b6ea5",
+                 vlines_kwargs={"colors": "#3b6ea5", "linewidth": 2})
+        ax.set_title(f"ACF of {title}", loc="left", fontsize=10)
+        ax.set_ylim(-1, 1)
+        ax.set_xticks(range(0, 29, 7))
+        ax.grid(axis="y", color="#e5e5e5", linewidth=0.8)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+    axes[-1].set_xlabel("k (days back)")
+    fig.suptitle(f"Store {store}, {family}: correlation with itself k days back (shaded: within noise)",
+                 fontsize=11, x=0.01, ha="left")
+    fig.tight_layout()
+    fig.savefig(out, dpi=110)
+    print(f"saved {out}")
+
+
+FINDINGS = {"dates": dates, "zeros": zero_series, "scale": scale, "acf": acf}
 
 if __name__ == "__main__":
     name = sys.argv[1] if len(sys.argv) > 1 else "dates"
-    FINDINGS[name](load_train())
+    args = sys.argv[2:]
+    FINDINGS[name](load_train(), *([] if name != "acf" else [int(args[0]), args[1], args[2]] if len(args) == 3 else []))
