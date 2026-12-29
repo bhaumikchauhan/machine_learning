@@ -65,9 +65,9 @@ def adf_kpss(series: pd.Series, name: str = "", kpss_regression: str = "c") -> d
     import warnings
     from statsmodels.tsa.stattools import adfuller, kpss
     x = pd.Series(series).dropna()
-    adf_p = adfuller(x, autolag="AIC")[1]
-    with warnings.catch_warnings():  # KPSS p-values are only tabulated between 0.01 and 0.10
+    with warnings.catch_warnings():  # KPSS p-values are only tabulated between 0.01 and 0.10; ADF warns about its return type
         warnings.simplefilter("ignore")
+        adf_p = adfuller(x, autolag="AIC")[1]
         kpss_p = kpss(x, regression=kpss_regression, nlags="auto")[1]
     return {"series": name,
             "ADF p": round(adf_p, 4), "ADF says": "stationary" if adf_p < 0.05 else "unit root (non-stationary)",
