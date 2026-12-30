@@ -1,10 +1,11 @@
-"""Step 1 of plan.md: look at the data, one finding at a time (and step 7: the ACF plot).
+"""Step 1 of plan.md: look at the data, one finding at a time (and step 7: ACF plots, candidate series).
 
 Run from store-sales/:  venv\\Scripts\\python.exe data_analysis.py dates
 """
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 DATA = Path(__file__).parent / "kaggle"
@@ -125,7 +126,58 @@ def pacf(train: pd.DataFrame, store: int = 44, family: str = "GROCERY I", out: s
     print(f"saved {out}")
 
 
-FINDINGS = {"dates": dates, "zeros": zero_series, "scale": scale, "acf": acf, "pacf": pacf}
+def candidates(train: pd.DataFrame) -> None:
+    """Step 7: shortlists of promotion-driven and low-volume series for the classical models.
+
+    Uses only the two years before the first fold (2015-04-10 to 2017-04-09), so the choice of
+    series doesn't depend on the validation windows. Both lists keep full-history series only:
+    first sale in the first 30 days of the data, and no gap of more than 28 days without a sale.
+    """
+    keys = ["store_nbr", "family"]
+    first_fold = pd.read_csv(Path(__file__).parent / "folds.csv", parse_dates=["start_date"])["start_date"].min()
+    first_sale = train[train["sales"] > 0].groupby(keys)["date"].min()
+    early_starters = first_sale[first_sale <= train["date"].min() + pd.Timedelta(days=30)].index
+
+    df = train[(train["date"] < first_fold) & (train["date"] >= first_fold - pd.Timedelta(days=730))]
+    df = df.sort_values(keys + ["date"]).copy()
+    df["log_sales"] = np.log1p(df["sales"])
+    df["promo"] = df["onpromotion"] > 0
+
+    def longest_zero_run(sales: pd.Series) -> int:
+        selling = (sales > 0).to_numpy()
+        best = current = 0
+        for s in selling:
+            current = 0 if s else current + 1
+            best = max(best, current)
+        return best
+
+    per_series = df.groupby(keys).agg(mean_sales=("sales", "mean"), zero_share=("sales", lambda s: (s == 0).mean()),
+                                      promo_share=("promo", "mean"))
+    per_series["longest_zero_run"] = df.groupby(keys)["sales"].apply(longest_zero_run)
+    full = per_series[per_series.index.isin(early_starters) & (per_series["longest_zero_run"] <= 28)]
+
+    # Promotion effect: log1p(sales) minus the same weekday's mean over the previous 4 weeks (the baseline),
+    # then the average of that on promotion days minus on other days. Positive = promotions lift sales
+    # beyond what the series' own recent past predicts.
+    by_series = df.groupby(keys)["log_sales"]
+    df["baseline"] = sum(by_series.shift(lag) for lag in (7, 14, 21, 28)) / 4
+    df["above_baseline"] = df["log_sales"] - df["baseline"]
+    lift = df.dropna(subset=["baseline"]).groupby(keys + ["promo"])["above_baseline"].mean().unstack()
+    full = full.join((lift[True] - lift[False]).rename("promo_lift"))
+
+    pd.set_option("display.width", 140)
+    print(f"Data used: {(first_fold - pd.Timedelta(days=730)).date()} to {(first_fold - pd.Timedelta(days=1)).date()}")
+    print(f"Full-history series: {len(full)} of {len(per_series)}")
+    print("\nPromotion-driven: promotions on 20-80% of days (irregular), biggest lift in log1p(sales) over the baseline")
+    promo = full[full["promo_share"].between(0.2, 0.8) & (full["mean_sales"] >= 5)]
+    print(promo.sort_values("promo_lift", ascending=False).head(10).round(2).to_string())
+    print("\nLow-volume with many zeros: 30-60% of days at 0, but never 4 weeks without a sale")
+    low = full[full["zero_share"].between(0.3, 0.6)]
+    print(low.sort_values("zero_share", ascending=False).head(10).round(2).to_string())
+
+
+FINDINGS = {"dates": dates, "zeros": zero_series, "scale": scale, "acf": acf, "pacf": pacf,
+            "candidates": candidates}
 
 if __name__ == "__main__":
     name = sys.argv[1] if len(sys.argv) > 1 else "dates"

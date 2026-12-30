@@ -77,3 +77,12 @@ Per fold, a series with no sale at all in the fold's training days gets no train
 `LGBMRegressor` (the sklearn-style API, chosen for its familiar fit/predict shape; the native `lgb.train` builds the same trees). All parameters at their defaults (100 trees, learning rate 0.1, `num_leaves` 31, `min_child_samples` 20, no row or column sampling), plus `random_state` (needed for the seed noise in section 7) and `verbose=-1`. Why defaults: the first question is whether LightGBM beats the best baseline (0.506) at all, and every setting tuned on the 8 folds is one more choice fitted to them; changes go through the keep rule one at a time. `store_nbr` and `family` are converted to pandas `category` once, on the whole table, before any split: then every fold's training and validation rows share one category list. `store_nbr` must be a category: as a number, a split like "store ≤ 27" groups stores by when they were numbered.
 
 Why no early stopping yet: it would need its own held-back part per fold, built like the folds (the last 16 training days, not random rows, see concepts.md), and a refit on all training days. Parked as a later change.
+
+### 16. Classical models on 3 series, one of each type
+
+Holt-Winters and SARIMA are fitted one series at a time, from its own past only, and SARIMA's orders are read from each series' ACF and PACF, so they run on a few series, not all 1,782. All three have full history (first sale in the first 30 days, never 4 weeks without a sale), so history isn't what separates the models:
+- **High-volume and steady: store 44, GROCERY I.** The classical models' best case: if they lose here, they lose everywhere.
+- **Promotion-driven: store 43, LIQUOR,WINE,BEER.** Their weak spot: promotions come on irregular dates (25% of days) and lift log1p(sales) by 0.48 over the same-weekday baseline, the largest of the full-history series. A model that sees only past sales can't know a promotion is coming; LightGBM gets `onpromotion`.
+- **Low-volume, many zeros: store 34, LAWN AND GARDEN.** About 2.6 sales a day, 0 on 47% of days.
+
+Chosen from `data_analysis.py candidates`, which uses only the two years before the first fold (2015-04-11 to 2017-04-09), so the choice doesn't depend on the validation windows.

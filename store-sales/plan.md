@@ -102,6 +102,8 @@ Experiment: a hard override (no sale in the last N days, so forecast 0, with N f
 
 Exponential smoothing and ARIMA on a few series, compared with the baselines and LightGBM on the same folds.
 
+Series (decision 16): store 44 GROCERY I (high-volume, steady), store 43 LIQUOR,WINE,BEER (promotion-driven), store 34 LAWN AND GARDEN (low-volume, many zeros).
+
 ## Step 8: Kaggle submission
 
 At a milestone only: the expected score written first, then submitted on the user's yes.
