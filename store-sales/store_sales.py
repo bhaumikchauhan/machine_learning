@@ -35,31 +35,47 @@ def rmsle(actual, predicted):
     actual = np.asarray(actual)
     predicted = np.asarray(predicted)
 
-    less_than_0_predicted = predicted[predicted < 0]
-
-    if len(less_than_0_predicted) > 0:
-        print("Negative value predicted. Clipping it to 0")
-        print(f"Number of negative predictions: {len(less_than_0_predicted)}")
-        print(f"Most negative value: {less_than_0_predicted.min()}")
-        predicted = np.maximum(predicted, 0)
+    predicted = clip_negatives(predicted)
 
     log_actual = np.log1p(actual)
     log_pred = np.log1p(predicted)
     return np.sqrt(np.mean((log_pred - log_actual) ** 2))
 
+def clip_negatives(predicted, to_print = True):
+    less_than_0_predicted = predicted[predicted < 0]
 
-def run_cv(model, train, folds):
+    if len(less_than_0_predicted) > 0:
+        if to_print:
+            print("Negative value predicted. Clipping it to 0")
+            print(f"Number of negative predictions: {len(less_than_0_predicted)}")
+            print(f"Most negative value: {less_than_0_predicted.min()}")
+        predicted = np.maximum(predicted, 0)
+    return predicted
+
+
+def run_cv(model, train, folds, return_predictions = False):
     result = []
+    oof_parts = []
+    cols_to_keep = ["date", "store_nbr", "family", "sales"]
+
     for fold in folds["fold"]:
         train_data, validation_data = split(train, folds, fold)
         val_data_without_sales = validation_data.drop(columns="sales")
         preds = model(train_data, val_data_without_sales)
         assert len(preds) == len(val_data_without_sales)
-        assert ~np.isnan(preds).any()
+        assert ~np.isnan(preds).any()   
         score = rmsle(validation_data["sales"], preds)
         result.append({"fold" : fold, "rmsle" : score})
+        out_val = validation_data[cols_to_keep].copy()
+        out_val["fold"] = fold
+        out_val["prediction"] = clip_negatives(np.asarray(preds), False)
 
-    return pd.DataFrame(result)
+        oof_parts.append(out_val)
+
+    if not return_predictions:
+        return pd.DataFrame(result)
+    else:
+        return (pd.DataFrame(result), pd.concat(oof_parts, axis=0))
 
 
 def keep_rule(
