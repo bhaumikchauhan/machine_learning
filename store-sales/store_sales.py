@@ -8,7 +8,8 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 
-FOLDS_CSV = Path(__file__).parent / "folds.csv"
+HERE = Path(__file__).parent
+FOLDS_CSV = HERE / "folds.csv"
 
 
 def load_folds(path: Path = FOLDS_CSV) -> pd.DataFrame:
