@@ -74,3 +74,5 @@ prompting/ollama_output.txt
 rag/history/
 rag/data/
 store-sales/time series concepts/data/
+# Store Sales: saved validation predictions (rows of the competition data; rebuilt by running 02 and 03)
+store-sales/predictions/
