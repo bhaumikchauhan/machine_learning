@@ -86,3 +86,10 @@ Holt-Winters and SARIMA are fitted one series at a time, from its own past only,
 - **Low-volume, many zeros: store 34, LAWN AND GARDEN.** About 2.6 sales a day, 0 on 47% of days.
 
 Chosen from `data_analysis.py candidates`, which uses only the two years before the first fold (2015-04-11 to 2017-04-09), so the choice doesn't depend on the validation windows.
+
+### 17. Holt-Winters settings: log1p, damped additive trend, additive weekly season, closure days filled
+
+- **Scale:** fitted on log1p(sales), forecasts turned back with expm1. An additive season on the log is a multiplicative one on sales (a Sunday +0.34 is about +40% for a small series and a big one alike), and log1p keeps the zeros.
+- **Season:** additive, `seasonal_periods=7`.
+- **Trend:** additive and damped. Over 16 days, a straight-line slope is the riskiest part of the forecast: a short rise just before the cut-off would be extended and overshoot by day 16. With damping the slope shrinks a little each day ahead; the damping factor is fitted, so a trend that really continues can stay nearly straight.
+- **Closure days (option B):** December 25 is missing in every year, so "7 rows back" lands on the wrong weekday for a week after each gap and blurs the season. The row is inserted with the same series' sales 7 days earlier. January 1 (all stores closed, 0 sales in all 3 series) gets the same value instead of its 0: a 0 next to a normal level is a huge outlier on the log scale and would drag the level and season down for days. Neither day is ever in a validation window. Rejected: inserting 0 (the outlier problem), or fitting only from 2016-12-26 on (fold 0 would get about 15 weeks of history).
