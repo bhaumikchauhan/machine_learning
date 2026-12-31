@@ -18,7 +18,7 @@ Kaggle's "Store Sales – Time Series Forecasting": daily sales of Corporación 
 | 4 | Baselines | same week day < moving avg < last value | 4-week weekday 0.506, 7-day MA 0.509, same day 0.576, last value 0.637 |
 | 5 | Keep rule | – | gain ≥ 0.01 and ≥ 0.5 SE, wins ≥ 6 of 8 |
 | 6 | LightGBM on lag features | none written before the first run; seed noise: the mean moves as much as one fold (~0.005) | global model **0.458** vs 0.506, 8/8 folds, kept; seed noise of the 8-fold mean: std 0.0003 |
-| 7 | Classical methods (ETS, ARIMA) | | |
+| 7 | Classical methods (ETS, ARIMA) | LightGBM wins overall, ahead on the promotion-driven series | Holt-Winters on 3 series: better on GROCERY I (0.130 vs 0.166) and LIQUOR (0.724 vs 0.784), about the same on LAWN AND GARDEN; reason: recency (LightGBM's lags ≥ 16 days) |
 | 8 | Kaggle submission | written first | |
 
 ## Step 0: setup ✅
@@ -95,6 +95,7 @@ Possible later changes, after the first model has a score:
 - Lags that read days before a series' first sale set to NaN (late starters' first 42 days, decision 14).
 - **"Days since the series' first sale"**, counted as of the cut-off. Rows with identical features get the average of what followed, so the rare cases lose: a late starter's first weeks (all-zero lags, yet it sells) look like long-stopped series. This feature describes history, so it's known at the cut-off, and it separates young series from old ones. Not possible: a "stopped" or "open" flag for the window days. A stop inside the 16-day blind spot isn't known at the cut-off, and setting the flag from the window's sales would be a leak (decision 12's rule).
 - **Early stopping** instead of a fixed 100 trees (decision 15): per fold, hold back the last 16 training days, find the best tree count on them, then refit on all training days with that count. Random held-back rows would sit between training days of their own series, an easier test than a blind 16-day forecast.
+- **Recent lags (from step 7):** the global model's nearest lag is 16 days back, so on the first window days it never sees the last 15 days of sales. Two ways to use them: **direct** (16 models, the one for window day h uses lags ≥ h) or **recursive** (one model with short lags; each predicted day is fed into the next day's lags, so an early error carries on through the window).
 
 Experiment: a hard override (no sale in the last N days, so forecast 0, with N found per fold from the days before the window) vs the model alone. It saves a little when a series stays at 0 and costs more when one comes back, so it's judged on the folds. Background: 53 series never sell, and 57 have had no sale in the last 30 days (finding 2).
 
@@ -107,6 +108,18 @@ Series (decision 16): store 44 GROCERY I (high-volume, steady), store 43 LIQUOR,
 **Holt-Winters** (decision 17: log1p, damped additive trend, additive weekly season, Dec 25 and Jan 1 filled with the value 7 days earlier), scored per series over the 8 folds against the saved predictions of the best baseline and LightGBM (the global model, trained on all series).
 
 **Prediction (user):** LightGBM wins overall. On store 43 LIQUOR,WINE,BEER it has the advantage, because it sees `onpromotion` and the promotions come on irregular dates; on the other two series, the two models score about the same.
+
+**Result (8 folds per series; mean RMSLE, and folds Holt-Winters wins):**
+
+| Series | Holt-Winters | LightGBM | Best baseline | HW wins vs LightGBM | HW wins vs baseline |
+|---|---|---|---|---|---|
+| store 44, GROCERY I | **0.130** | 0.166 | 0.138 | 6 of 8 | 6 of 8 |
+| store 43, LIQUOR,WINE,BEER | **0.724** | 0.784 | 0.815 | 5 of 8 | 6 of 8 |
+| store 34, LAWN AND GARDEN | 0.679 | **0.638** | 0.674 | 3 of 8 | 5 of 8 |
+
+With one series and 8 folds, 3 or 5 wins is within coin-flip range. The prediction holds only for store 34 (about the same). Store 44: Holt-Winters is clearly better (22% lower mean). Store 43: LightGBM sees the promotions and still doesn't come out ahead (Holt-Winters has the lower mean, 5 wins).
+
+**Why:** recency. Holt-Winters is fitted up to the day before the window, so its level, trend and season start from where the series is now. LightGBM's nearest lag is 16 days back (decision 10: one model for all 16 window days), so on the first window days it misses the last 15 days of sales, and that can outweigh the promotion columns. This points to a LightGBM change (recent lags, direct or recursive; see step 6's list), not to replacing it: Holt-Winters needs one fit per series, from its own past only.
 
 ## Step 8: Kaggle submission
 
