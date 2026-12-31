@@ -104,6 +104,10 @@ Exponential smoothing and ARIMA on a few series, compared with the baselines and
 
 Series (decision 16): store 44 GROCERY I (high-volume, steady), store 43 LIQUOR,WINE,BEER (promotion-driven), store 34 LAWN AND GARDEN (low-volume, many zeros).
 
+**Holt-Winters** (decision 17: log1p, damped additive trend, additive weekly season, Dec 25 and Jan 1 filled with the value 7 days earlier), scored per series over the 8 folds against the saved predictions of the best baseline and LightGBM (the global model, trained on all series).
+
+**Prediction (user):** LightGBM wins overall. On store 43 LIQUOR,WINE,BEER it has the advantage, because it sees `onpromotion` and the promotions come on irregular dates; on the other two series, the two models score about the same.
+
 ## Step 8: Kaggle submission
 
 At a milestone only: the expected score written first, then submitted on the user's yes.
