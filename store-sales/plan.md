@@ -121,6 +121,10 @@ With one series and 8 folds, 3 or 5 wins is within coin-flip range. The predicti
 
 **Why:** recency. Holt-Winters is fitted up to the day before the window, so its level, trend and season start from where the series is now. LightGBM's nearest lag is 16 days back (decision 10: one model for all 16 window days), so on the first window days it misses the last 15 days of sales, and that can outweigh the promotion columns. This points to a LightGBM change (recent lags, direct or recursive; see step 6's list), not to replacing it: Holt-Winters needs one fit per series, from its own past only.
 
+**SARIMA (1, 0, 0)(0, 1, 1)₇ on store 44 GROCERY I** (decision 18: orders read from the ACF/PACF of the 365 days before the first fold), same folds, against Holt-Winters' 0.130.
+
+**Prediction (user):** about the same as Holt-Winters. Both are fitted up to the day before the window, both keep a memory of the recent past, and both work from the weekly pattern.
+
 ## Step 8: Kaggle submission
 
 At a milestone only: the expected score written first, then submitted on the user's yes.
