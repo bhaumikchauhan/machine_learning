@@ -18,7 +18,7 @@ Kaggle's "Store Sales – Time Series Forecasting": daily sales of Corporación 
 | 4 | Baselines | same week day < moving avg < last value | 4-week weekday 0.506, 7-day MA 0.509, same day 0.576, last value 0.637 |
 | 5 | Keep rule | – | gain ≥ 0.01 and ≥ 0.5 SE, wins ≥ 6 of 8 |
 | 6 | LightGBM on lag features | none written before the first run; seed noise: the mean moves as much as one fold (~0.005) | global model **0.458** vs 0.506, 8/8 folds, kept; seed noise of the 8-fold mean: std 0.0003 |
-| 7 | Classical methods (ETS, ARIMA) | LightGBM wins overall, ahead on the promotion-driven series | Holt-Winters on 3 series: better on GROCERY I (0.130 vs 0.166) and LIQUOR (0.724 vs 0.784), about the same on LAWN AND GARDEN; reason: recency (LightGBM's lags ≥ 16 days) |
+| 7 | Classical methods (ETS, ARIMA) | LightGBM wins overall, ahead on the promotion-driven series | Holt-Winters on 3 series: better on GROCERY I (0.130 vs 0.166) and LIQUOR (0.724 vs 0.784), about the same on LAWN AND GARDEN; reason: recency (LightGBM's lags ≥ 16 days). SARIMA (1,0,0)(0,1,1)₇ on GROCERY I: 0.129, about the same as Holt-Winters, as predicted |
 | 8 | Kaggle submission | written first | |
 
 ## Step 0: setup ✅
@@ -124,6 +124,8 @@ With one series and 8 folds, 3 or 5 wins is within coin-flip range. The predicti
 **SARIMA (1, 0, 0)(0, 1, 1)₇ on store 44 GROCERY I** (decision 18: orders read from the ACF/PACF of the 365 days before the first fold), same folds, against Holt-Winters' 0.130.
 
 **Prediction (user):** about the same as Holt-Winters. Both are fitted up to the day before the window, both keep a memory of the recent past, and both work from the weekly pattern.
+
+**Result:** SARIMA **0.129** against Holt-Winters 0.130 (LightGBM 0.166, best baseline 0.138), and it beats Holt-Winters on 5 of 8 folds: about the same, as predicted. The two classical models differ in form but use the same information (the series' own past, up to the day before the window), and that, not the model family, is what separates them from LightGBM here.
 
 ## Step 8: Kaggle submission
 
