@@ -126,6 +126,60 @@ def pacf(train: pd.DataFrame, store: int = 44, family: str = "GROCERY I", out: s
     print(f"saved {out}")
 
 
+def sarima_orders(train: pd.DataFrame, store: int = 44, family: str = "GROCERY I", out: str = "sarima_acf_pacf.png") -> None:
+    """Step 7: ACF and PACF of one series' log1p(sales) as it is, after a seasonal difference (minus 7 days ago),
+    and after a seasonal and a first difference, with ADF and KPSS for each: the plots SARIMA's orders are read from.
+
+    Uses only the 365 days before the first fold, so the orders don't depend on the validation windows. Closure
+    days as in decision 17: December 25 (missing), then January 1 (0), get the value 7 days earlier.
+    """
+    import warnings
+
+    import matplotlib.pyplot as plt
+    from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+    from statsmodels.tsa.stattools import adfuller, kpss
+
+    first_fold = pd.read_csv(Path(__file__).parent / "folds.csv", parse_dates=["start_date"])["start_date"].min()
+    s = train[(train["store_nbr"] == store) & (train["family"] == family)].set_index("date")["sales"]
+    s = s.reindex(pd.date_range(s.index.min(), first_fold - pd.Timedelta(days=1), freq="D"))   # Dec 25 -> NaN
+    for month, day in [(12, 25), (1, 1)]:                                  # in this order: Jan 1 - 7 days is Dec 25
+        closed = (s.index.month == month) & (s.index.day == day)
+        s[closed] = s.shift(7)[closed]
+    s = np.log1p(s[s.index >= first_fold - pd.Timedelta(days=365)])
+
+    versions = {
+        "log1p(sales)": s,
+        "minus 7 days ago (D = 1)": s.diff(7).dropna(),
+        "minus 7 days ago, then minus yesterday (D = 1, d = 1)": s.diff(7).diff().dropna(),
+    }
+    fig, axes = plt.subplots(len(versions), 2, figsize=(12, 9), sharex=True)
+    for row, (title, series) in enumerate(versions.items()):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            adf_p = adfuller(series)[1]
+            kpss_p = kpss(series, regression="c", nlags="auto")[1]
+        print(f"{title:55s} ADF p = {adf_p:.3f} ({'stationary' if adf_p < 0.05 else 'unit root not rejected'}) | "
+              f"KPSS p = {kpss_p:.3f} ({'not stationary' if kpss_p < 0.05 else 'stationary not rejected'})")
+        for col, (plot, name) in enumerate([(plot_acf, "ACF"), (plot_pacf, "PACF")]):
+            ax = axes[row, col]
+            kwargs = {"method": "ywm"} if name == "PACF" else {}
+            plot(series, ax=ax, lags=35, zero=False, title="", color="#3b6ea5",
+                 vlines_kwargs={"colors": "#3b6ea5", "linewidth": 2}, **kwargs)
+            ax.set_title(f"{name} of {title}", loc="left", fontsize=10)
+            ax.set_ylim(-1, 1)
+            ax.set_xticks(range(0, 36, 7))
+            ax.grid(axis="y", color="#e5e5e5", linewidth=0.8)
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+    for ax in axes[-1]:
+        ax.set_xlabel("k (days back)")
+    fig.suptitle(f"Store {store}, {family}, the 365 days before the first fold (shaded: within noise)",
+                 fontsize=11, x=0.01, ha="left")
+    fig.tight_layout()
+    fig.savefig(out, dpi=110)
+    print(f"saved {out}")
+
+
 def candidates(train: pd.DataFrame) -> None:
     """Step 7: shortlists of promotion-driven and low-volume series for the classical models.
 
@@ -177,9 +231,9 @@ def candidates(train: pd.DataFrame) -> None:
 
 
 FINDINGS = {"dates": dates, "zeros": zero_series, "scale": scale, "acf": acf, "pacf": pacf,
-            "candidates": candidates}
+            "candidates": candidates, "sarima": sarima_orders}
 
 if __name__ == "__main__":
     name = sys.argv[1] if len(sys.argv) > 1 else "dates"
     args = sys.argv[2:]
-    FINDINGS[name](load_train(), *([] if name not in ("acf", "pacf") else [int(args[0]), args[1], args[2]] if len(args) == 3 else []))
+    FINDINGS[name](load_train(), *([] if name not in ("acf", "pacf", "sarima") else [int(args[0]), args[1], args[2]] if len(args) == 3 else []))
