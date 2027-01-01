@@ -107,30 +107,9 @@ Moved after transformers on 2026-11-14 (phase 2 doesn't depend on it). It still 
 
 **Done** 2027-01-01 in [store-sales/](store-sales/plan.md): one global LightGBM on lags of 16+ days, CV RMSLE 0.458 over 8 windows against 0.506 for the best baseline (same weekday over 4 weeks). Holt-Winters and SARIMA beat it on single series (GROCERY I 0.130 and 0.129 vs 0.166): fitted up to the day before the window, they see the last 15 days LightGBM's lags skip. Studied first: a time-series course and 9 concept notebooks in `store-sales/time series concepts/`. No Kaggle score: the competition is invitation-only.
 
-### Phase 4: Capstone ⬜
+### Phase 4: Agentic AI ⬜
 
-One end-to-end project on data I pick. It's the centrepiece of the portfolio.
-
-- **Data pipeline:** ingest the data and validate it, repeatably.
-- **Training:** tracked in MLflow, with the validation habits above.
-- **Deployment:** the phase 1 setup (API, Docker, CI, cloud).
-- **Monitoring:** data drift and prediction drift, using the prediction logs.
-- **Retraining:** scheduled or triggered by drift; a new version goes to the registry and replaces the old one only if it scores better.
-- **Write-up:** the problem, the decisions, the results and the lessons.
-- Could use phase 2 (search or recommendations with embeddings) if the data suits it.
-
-### Phase 5: Interview prep ⬜
-
-- **ML system design:** a framework (requirements, data, features, model, serving, monitoring) practised on common cases: recommendations, fraud detection, search ranking, demand forecasting.
-- **Statistics and ML theory:** the bias-variance trade-off, regularization, metrics and when each fits, A/B tests and significance, how each model family works.
-- **SQL:** joins, aggregations, window functions, query-writing exercises.
-- **Python coding:** data-structure problems (easy and medium), pandas.
-- **Telling the story:** each portfolio project in two minutes; backend experience framed as production ML strength.
-- **RLHF (Reinforcement Learning from Human Feedback):** how frontier models are aligned after SFT — humans rank pairs of outputs instead of writing full demonstrations, a reward model is trained on those rankings, and the LLM is fine-tuned with RL to maximise the reward. Covers: why SFT alone doesn't scale (annotation cost), the reward model, PPO and alternatives (DPO), and the trade-offs.
-
-### Phase 6: Agentic AI ⬜
-
-Added 2026-12-04. An agent is an LLM in a loop: it picks a tool (read a file, run the tests), sees the result, and picks the next step until the task is done. A multi-agent system is several such loops, each with its own role, instructions and tools, handing work to each other.
+Added 2026-12-04 as phase 6; moved before the capstone on 2027-01-01, because the capstone is to contain AI agents. An agent is an LLM in a loop: it picks a tool (read a file, run the tests), sees the result, and picks the next step until the task is done. A multi-agent system is several such loops, each with its own role, instructions and tools, handing work to each other.
 
 **Study first:**
 
@@ -139,12 +118,19 @@ Added 2026-12-04. An agent is an LLM in a loop: it picks a tool (read a file, ru
 | 1 | Anthropic, "Building effective agents" (blog, Dec 2024; also in phase 2) | Workflows against agents, and the patterns: prompt chaining, routing, orchestrator-workers, evaluator-optimizer |
 | 2 | Hugging Face, "AI Agents Course" (free, huggingface.co/learn) | Tools, the think-act-observe loop, frameworks compared |
 | 3 | DeepLearning.AI, "MCP: Build Rich-Context AI Apps with Anthropic" (short course) | The Model Context Protocol: giving an agent tools and data through one standard interface |
-| 4 | Claude Agent SDK docs (Anthropic) | The agent loop, tools, subagents and permissions; used to build the project |
+| 4 | Claude Agent SDK docs (Anthropic) | The agent loop, tools, subagents and permissions; used for the exercises and the capstone's agents |
 | Optional | DeepLearning.AI, "AI Agents in LangGraph" or "Multi AI Agent Systems with crewAI" | Another framework's way of wiring agents together |
 
 **Concepts:** tool use, the agent loop, orchestration and handoffs, shared files against messages between agents, human checkpoints, guardrails (a sandbox, permissions, limits on steps and cost), evaluating agents (task success over several runs, since runs differ).
 
-**Project: a spec-to-demo agent team.** In: a business spec in plain words (for example, "a small library wants members to reserve books online"). Out: a running app, its tests and a demo video.
+**Exercises** (small, each on its own; the large project is the capstone's agent part):
+- **A tool-using agent** with the Claude Agent SDK: a few tools (read a file, run a query, call an API), the loop, a limit on steps and cost.
+- **An MCP server** exposing one of this repo's models or datasets as tools, used from Claude Code.
+- **An evaluation set written first** for one of them: a few tasks, scored as task success over several runs, since runs differ.
+
+**Done when** both exercises run and the evaluation is written up with its success rate and cost.
+
+**Parked idea (not planned): a spec-to-demo agent team.** Kept from the first version of this phase, in case it's wanted later. In: a business spec in plain words (for example, "a small library wants members to reserve books online"). Out: a running app, its tests and a demo video.
 
 | Agent | Takes | Produces |
 |---|---|---|
@@ -160,20 +146,42 @@ Habits carried over:
 - **Cost and time per spec logged**, as in the prompting course.
 - **Generated code runs in a container**, never with my keys or files in reach.
 
-**Done when** the unseen business spec goes in and a working app, passing tests and a demo video come out, with only my approval of the technical spec in between; the success rate and cost on the evaluation set are written up.
+*Its done-when:* the unseen business spec goes in and a working app, passing tests and a demo video come out, with only my approval of the technical spec in between; the success rate and cost on the evaluation set are written up.
+
+### Phase 5: Capstone ⬜
+
+One end-to-end project on data I pick. It's the centrepiece of the portfolio. Since 2027-01-01 it contains AI agents (phase 4) built around the model, on top of the ML pipeline.
+
+- **Data pipeline:** ingest the data and validate it, repeatably.
+- **Training:** tracked in MLflow, with the validation habits above.
+- **Deployment:** the phase 1 setup (API, Docker, CI, cloud).
+- **Monitoring:** data drift and prediction drift, using the prediction logs.
+- **Retraining:** scheduled or triggered by drift; a new version goes to the registry and replaces the old one only if it scores better.
+- **Agents around the model:** for example an agent that answers questions using the model as a tool, or one that watches drift and proposes a retrain for my approval. With phase 4's habits: an evaluation set written first, human checkpoints, a sandbox, limits on steps and cost.
+- **Write-up:** the problem, the decisions, the results and the lessons.
+- Could use phase 2 (search or recommendations with embeddings) if the data suits it.
+
+### Phase 6: Interview prep ⬜
+
+- **ML system design:** a framework (requirements, data, features, model, serving, monitoring) practised on common cases: recommendations, fraud detection, search ranking, demand forecasting.
+- **Statistics and ML theory:** the bias-variance trade-off, regularization, metrics and when each fits, A/B tests and significance, how each model family works.
+- **SQL:** joins, aggregations, window functions, query-writing exercises.
+- **Python coding:** data-structure problems (easy and medium), pandas.
+- **Telling the story:** each portfolio project in two minutes; backend experience framed as production ML strength.
+- **RLHF (Reinforcement Learning from Human Feedback):** how frontier models are aligned after SFT — humans rank pairs of outputs instead of writing full demonstrations, a reward model is trained on those rankings, and the LLM is fine-tuned with RL to maximise the reward. Covers: why SFT alone doesn't scale (annotation cost), the reward model, PPO and alternatives (DPO), and the trade-offs.
 
 ## Alongside the phases
 
 | Track | What | When |
 |---|---|---|
-| Leftovers | **Stacking** (House Prices blended by hand); **thresholds and calibration** (Give Me Some Credit: turning a probability into a decision, and probabilities you can trust); **learning curves** (would more data help?). Optional: the rest of House Prices' columns; dropout and voting augmented CNNs in Digit Recognizer. | Stacking and learning curves in phase 2; thresholds and calibration in phase 4 |
+| Leftovers | **Stacking** (House Prices blended by hand); **thresholds and calibration** (Give Me Some Credit: turning a probability into a decision, and probabilities you can trust); **learning curves** (would more data help?). Optional: the rest of House Prices' columns; dropout and voting augmented CNNs in Digit Recognizer. | Stacking and learning curves in phase 2; thresholds and calibration in phase 5 (capstone) |
 | SQL | Regular practice. It comes back in time series features, pgvector and the capstone's data pipeline. | Throughout |
-| Cloud ML platform | The registry is on Databricks (managed MLflow 3, Unity Catalog), the container goes to Azure. Azure ML's MLflow follows MLflow 2 (no aliases), so it lost the registry. Know AWS SageMaker and GCP Vertex AI by name. | From phase 1's cloud step, more in phase 4 |
+| Cloud ML platform | The registry is on Databricks (managed MLflow 3, Unity Catalog), the container goes to Azure. Azure ML's MLflow follows MLflow 2 (no aliases), so it lost the registry. Know AWS SageMaker and GCP Vertex AI by name. | From phase 1's cloud step, more in phase 5 (capstone) |
 | Portfolio | This GitHub repo: a README per project, the notes and lessons, a live demo link from phase 1, the capstone write-up, the Kaggle profile. | Updated as each phase finishes |
 
 ## Noise and luck in model comparisons (added 2026-11-28)
 
-Arose in the Disaster Tweets transformer, step 5a: is a fold's loss of −0.011 seed luck or real? A difference between two runs carries both runs' luck, √2 × the seed sd. Fits phase 5's statistics; useful whenever two models are compared.
+Arose in the Disaster Tweets transformer, step 5a: is a fold's loss of −0.011 seed luck or real? A difference between two runs carries both runs' luck, √2 × the seed sd. Fits phase 6's statistics; useful whenever two models are compared.
 
 **1. The basics: why a difference has √2 × the luck**
 - Khan Academy, "Combining random variables" (variance of sums and differences): why Var(A − B) = Var(A) + Var(B).
