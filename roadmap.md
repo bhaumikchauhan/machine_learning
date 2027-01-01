@@ -111,12 +111,12 @@ Moved after transformers on 2026-11-14 (phase 2 doesn't depend on it). It still 
 
 Added 2026-12-04 as phase 6; moved before the capstone on 2027-01-01, because the capstone is to contain AI agents. An agent is an LLM in a loop: it picks a tool (read a file, run the tests), sees the result, and picks the next step until the task is done. A multi-agent system is several such loops, each with its own role, instructions and tools, handing work to each other.
 
-**Study first:**
+**Study first** (chosen 2027-01-01: I know a little of each topic, so I study before the exercises):
 
 | # | Resource | What it gives |
 |---|---|---|
-| 1 | Anthropic, "Building effective agents" (blog, Dec 2024; also in phase 2) | Workflows against agents, and the patterns: prompt chaining, routing, orchestrator-workers, evaluator-optimizer |
-| 2 | Hugging Face, "AI Agents Course" (free, huggingface.co/learn) | Tools, the think-act-observe loop, frameworks compared |
+| 1 | Anthropic, "Building effective agents" (engineering blog, Dec 2024; https://www.anthropic.com/engineering/building-effective-agents) | Workflows against agents, and the patterns: prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer |
+| 2 | DeepLearning.AI, "Agentic AI" (Andrew Ng, intermediate, about 10 hours, 5 modules; https://www.deeplearning.ai/courses/agentic-ai) | The main course: reflection, tool use, planning, multi-agent workflows, and evals and error analysis (a whole module), each pattern built in plain Python first. Thin on MCP (one video); no guardrails, human checkpoints or Claude Agent SDK, which items 3 and 4 cover. Replaced the Hugging Face "AI Agents Course", which covers the same ground with less on evaluation |
 | 3 | DeepLearning.AI, "MCP: Build Rich-Context AI Apps with Anthropic" (short course) | The Model Context Protocol: giving an agent tools and data through one standard interface |
 | 4 | Claude Agent SDK docs (Anthropic) | The agent loop, tools, subagents and permissions; used for the exercises and the capstone's agents |
 | Optional | DeepLearning.AI, "AI Agents in LangGraph" or "Multi AI Agent Systems with crewAI" | Another framework's way of wiring agents together |
