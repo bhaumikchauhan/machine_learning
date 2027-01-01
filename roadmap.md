@@ -94,7 +94,7 @@ https://credit-api.lemonocean-12436fd6.centralindia.azurecontainerapps.io
 - **Evaluation:** a test set of questions; check whether the right chunks were retrieved and whether the answers are faithful to them. ✅ 2026-12-16 in the RAG project: MRR@10 for retrieval, an LLM judge against reference answers with its noise measured, floor and ceiling baselines.
 - **Run a good reasoning model locally:** use llama.cpp or Ollama to run an open-source reasoning model (e.g. DeepSeek-R1 or QwQ) on the local machine; observe the chain-of-thought output and compare quality vs a closed API model. ✅ 2026-12-08 ([plan](prompting/plan_prompting.md), "Next: a local open-weight model"): Qwen3.5 9B fully on the GPU (72 tokens/s, schema held on the tweets; the comparison with Haiku skipped as not worth 5¼ hours), and Qwen4 35B-A3B, three times the GPU's memory, at 30 tokens/s with Ollama's layer split. Used as a study helper on lecture transcripts.
 
-### Phase 3: Time series ⬜
+### Phase 3: Time series ✅
 
 Moved after transformers on 2026-11-14 (phase 2 doesn't depend on it). It still comes before the capstone and interview prep: forecasting is common in ML jobs and in system design questions.
 
@@ -104,6 +104,8 @@ Moved after transformers on 2026-11-14 (phase 2 doesn't depend on it). It still 
 - **Baselines first:** last value, the same day last week, a moving average.
 - **Features:** lags, rolling means, day of week and month, holidays, promotions; each must use only data available at prediction time.
 - **Models:** gradient boosting on lag features (the usual winner); a short look at classical methods (ARIMA, exponential smoothing).
+
+**Done** 2027-01-01 in [store-sales/](store-sales/plan.md): one global LightGBM on lags of 16+ days, CV RMSLE 0.458 over 8 windows against 0.506 for the best baseline (same weekday over 4 weeks). Holt-Winters and SARIMA beat it on single series (GROCERY I 0.130 and 0.129 vs 0.166): fitted up to the day before the window, they see the last 15 days LightGBM's lags skip. Studied first: a time-series course and 9 concept notebooks in `store-sales/time series concepts/`. No Kaggle score: the competition is invitation-only.
 
 ### Phase 4: Capstone ⬜
 

@@ -19,7 +19,7 @@ Kaggle's "Store Sales – Time Series Forecasting": daily sales of Corporación 
 | 5 | Keep rule | – | gain ≥ 0.01 and ≥ 0.5 SE, wins ≥ 6 of 8 |
 | 6 | LightGBM on lag features | none written before the first run; seed noise: the mean moves as much as one fold (~0.005) | global model **0.458** vs 0.506, 8/8 folds, kept; seed noise of the 8-fold mean: std 0.0003 |
 | 7 | Classical methods (ETS, ARIMA) | LightGBM wins overall, ahead on the promotion-driven series | Holt-Winters on 3 series: better on GROCERY I (0.130 vs 0.166) and LIQUOR (0.724 vs 0.784), about the same on LAWN AND GARDEN; reason: recency (LightGBM's lags ≥ 16 days). SARIMA (1,0,0)(0,1,1)₇ on GROCERY I: 0.129, about the same as Holt-Winters, as predicted |
-| 8 | Kaggle submission | written first | |
+| 8 | Kaggle submission | – | not possible: the competition is invitation-only; the problem closes on CV (decision 19) |
 
 ## Step 0: setup ✅
 
@@ -127,6 +127,8 @@ With one series and 8 folds, 3 or 5 wins is within coin-flip range. The predicti
 
 **Result:** SARIMA **0.129** against Holt-Winters 0.130 (LightGBM 0.166, best baseline 0.138), and it beats Holt-Winters on 5 of 8 folds: about the same, as predicted. The two classical models differ in form but use the same information (the series' own past, up to the day before the window), and that, not the model family, is what separates them from LightGBM here.
 
-## Step 8: Kaggle submission
+## Step 8: Kaggle submission (not possible)
 
-At a milestone only: the expected score written first, then submitted on the user's yes.
+The competition is invitation-only, so nothing can be submitted; the leaderboard's scores are on the test period (2017-08-16 to 08-31), whose labels we don't have, so they can't stand in for ours. Decision 19: close the problem on CV. The final result is the step 6 global LightGBM, **0.458** over the 8 windows (best baseline 0.506). There is no untouched test number: all 8 windows were used for decisions.
+
+Rejected: building the test forecast without a score (a mistake in the test features would stay silent), and the recent-lags LightGBM first (more depth in a problem whose lessons are already in; judged on folds used many times).

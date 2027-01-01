@@ -104,3 +104,7 @@ The orders are read once, from the 365 days before the first fold (`data_analysi
 - **d = 0:** a first difference on top isn't needed, and an unneeded one adds a seesaw: today's value enters today's difference with + and tomorrow's with −, which turns the lag-1 ACF from +0.57 to −0.22.
 - **p = 1, q = 0:** after D = 1, the PACF has one clear bar (0.57 at lag 1), then noise, while the ACF fades (0.57, 0.33, 0.15): AR(1).
 - **P = 0, Q = 1:** at the seasonal lags the ACF has one clear bar (−0.50 at 7), then noise, while the PACF fades (−0.35, −0.20, −0.18, −0.17 at 7 to 28): seasonal MA(1).
+
+### 19. No Kaggle submission: the problem closes on CV
+
+The competition is invitation-only: submissions aren't open, and the leaderboard's scores are on the test period, whose labels we don't have. The final result is the global LightGBM's CV, 0.458 over the 8 windows against 0.506 for the best baseline. Because every window was used for decisions, there is no number from data that was never looked at; a real project would have kept the last window back for that. Not done: the test forecast without a score (a silent mistake in the test features couldn't be caught), and the recent-lags LightGBM (parked in plan.md).

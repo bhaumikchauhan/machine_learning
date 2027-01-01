@@ -84,3 +84,16 @@ The rest of Phase 2: prompting an LLM, retrieval-augmented generation and vector
 | FAISS: exact, HNSW and IVF indexes | GitHub wiki, Meta | https://github.com/facebookresearch/faiss/wiki |
 | pgvector: vector search in Postgres | GitHub | https://github.com/pgvector/pgvector |
 | How HNSW builds and searches its graph, drawn step by step on 400 points in 2-D (levels, insertion, the candidate list), plus FAISS recall and speed sweeps | This repo | [rag/hnsw_algo/](rag/hnsw_algo/03_hnsw_images.py) (figures in `figs/`) |
+
+## 8. Time series
+
+Phase 3: forecasting, studied before and during Store Sales. Notes in [store-sales/](store-sales/plan.md); concepts in [concepts.md](concepts.md) under "Time series" and in the concept notebooks.
+
+| Resource | Source | Link |
+|---|---|---|
+| A time-series course (9 chapters: decomposition, STL, stationarity, ADF/KPSS/KS tests, making a series stationary, white noise and random walks, AR/MA/ARIMA/SARIMA) | YouTube | (link to add) |
+| Concept notebooks, one per chapter of that course, with data built to show each idea and the course notes checked and corrected | This repo | [store-sales/time series concepts/](store-sales/time%20series%20concepts/) |
+| Store Sales – Time Series Forecasting, the competition and its data | Kaggle | https://www.kaggle.com/competitions/store-sales-time-series-forecasting |
+| LightGBM: parameters and the scikit-learn API | LightGBM documentation | https://lightgbm.readthedocs.io/en/stable/Parameters.html |
+| statsmodels: `ExponentialSmoothing` (Holt-Winters), `SARIMAX`, `STL`, `adfuller`, `kpss`, `plot_acf`/`plot_pacf` | statsmodels documentation | https://www.statsmodels.org/stable/tsa.html |
+
