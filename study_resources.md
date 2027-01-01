@@ -91,7 +91,8 @@ Phase 3: forecasting, studied before and during Store Sales. Notes in [store-sal
 
 | Resource | Source | Link |
 |---|---|---|
-| A time-series course (9 chapters: decomposition, STL, stationarity, ADF/KPSS/KS tests, making a series stationary, white noise and random walks, AR/MA/ARIMA/SARIMA) | YouTube | (link to add) |
+| Complete Time Series Analysis Course for Data Analysts and Data Scientists (playlist): decomposition, STL, stationarity, ADF/KPSS/KS tests, making a series stationary, white noise and random walks, AR/MA/ARIMA/SARIMA; the 9 concept notebooks follow its chapters | YouTube | https://www.youtube.com/playlist?list=PLunlGNVWDAaadOxGTeoPK5SAc4sOx7Ss2 |
+| Time Series Talk (playlist; it starts with "Why Are Time Series Special?") | YouTube | https://www.youtube.com/watch?v=ZoJ2OctrFLA&list=PLvcbYUQ5t0UHOLnBzl46_Q6QKtFgfMGc3 |
 | Concept notebooks, one per chapter of that course, with data built to show each idea and the course notes checked and corrected | This repo | [store-sales/time series concepts/](store-sales/time%20series%20concepts/) |
 | Store Sales – Time Series Forecasting, the competition and its data | Kaggle | https://www.kaggle.com/competitions/store-sales-time-series-forecasting |
 | LightGBM: parameters and the scikit-learn API | LightGBM documentation | https://lightgbm.readthedocs.io/en/stable/Parameters.html |
